@@ -6,8 +6,8 @@
 <a href="https://github.com/tisfeng/easydict/blob/main/LICENSE">
 <img src="https://img.shields.io/github/license/tisfeng/easydict"
             alt="License"></a>
-<a href="https://github.com/tisfeng/Easydict/releases">
-<img src="https://img.shields.io/github/downloads/tisfeng/easydict/total.svg"
+<a href="https://github.com/polang233/Easydict/releases">
+<img src="https://img.shields.io/github/downloads/polang233/Easydict/total.svg"
             alt="Downloads"></a>
 <a href="https://img.shields.io/badge/-macOS-black?&logo=apple&logoColor=white">
 <img src="https://img.shields.io/badge/-macOS-black?&logo=apple&logoColor=white"
@@ -17,6 +17,14 @@
 <div align="center">
 <a href="./README_ZH.md">中文</a> &nbsp;&nbsp;|&nbsp;&nbsp; <a href="./README.md">English</a>
 </div>
+
+## 个人版截图增强
+
+框选屏幕文字后，译文会覆盖在原文位置，可随时切回原图。浮层支持复制原图和在访达中定位已保存的 PNG。在「设置 → 截图增强」中可以分别开关浮层和自动归档、选择保存目录，以及设置是否默认显示译文。原位翻译使用 macOS 26 及以上版本中已下载的苹果翻译语言包。
+
+<img src="docs/user-docs/images/screenshot-settings.png" width="640" alt="截图增强设置，可控制预览、原位译文和 PNG 归档位置">
+
+[下载本 fork 的 Apple Silicon 版](https://github.com/polang233/Easydict/releases/latest)
 
 ## Easydict
 
@@ -74,7 +82,7 @@ brew install --cask easydict
 
 ### 手动下载安装
 
-[下载](https://github.com/tisfeng/Easydict/releases) 最新版本的 Easydict。
+[下载](https://github.com/polang233/Easydict/releases/latest) 最新版本的 Easydict。
 
 > [!NOTE]
 > 最新版本支持 macOS 13.0+，如果系统版本为 macOS 11.0+，请使用 [2.7.2](https://github.com/tisfeng/Easydict/releases/tag/2.7.2)

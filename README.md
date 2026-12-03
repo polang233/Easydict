@@ -6,8 +6,8 @@
 <a href="https://github.com/tisfeng/easydict/blob/main/LICENSE">
 <img src="https://img.shields.io/github/license/tisfeng/easydict"
             alt="License"></a>
-<a href="https://github.com/tisfeng/Easydict/releases">
-<img src="https://img.shields.io/github/downloads/tisfeng/easydict/total.svg"
+<a href="https://github.com/polang233/Easydict/releases">
+<img src="https://img.shields.io/github/downloads/polang233/Easydict/total.svg"
             alt="Downloads"></a>
 <a href="https://img.shields.io/badge/-macOS-black?&logo=apple&logoColor=white">
 <img src="https://img.shields.io/badge/-macOS-black?&logo=apple&logoColor=white"
@@ -17,6 +17,14 @@
 <div align="center">
 <a href="./README_ZH.md">中文</a> &nbsp;&nbsp;|&nbsp;&nbsp; <a href="./README.md">English</a>
 </div>
+
+## Screenshot translation in this fork
+
+Select text on screen to see its translation in place, then switch back to the original image or copy it. In **Settings → Screenshot**, choose whether to show the preview, display the translation by default, and archive each original PNG to a folder of your choice. In-place translation uses installed Apple translation languages on macOS 26 or later.
+
+<img src="docs/user-docs/images/screenshot-settings.png" width="640" alt="Screenshot settings for preview, in-place translation, and the PNG archive folder">
+
+[Download this fork for Apple Silicon](https://github.com/polang233/Easydict/releases/latest)
 
 ## Easydict
 
@@ -78,7 +86,7 @@ brew install --cask easydict
 
 ### Manual Installation
 
-[Download](https://github.com/tisfeng/Easydict/releases) the latest release.
+[Download](https://github.com/polang233/Easydict/releases/latest) the latest release.
 
 > [!NOTE]
 > Latest version supports macOS 13.0+, for older systems please use [2.7.2](https://github.com/tisfeng/Easydict/releases/tag/2.7.2)
