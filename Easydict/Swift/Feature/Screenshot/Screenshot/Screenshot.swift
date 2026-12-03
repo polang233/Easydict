@@ -19,9 +19,12 @@ class Screenshot: NSObject {
     @objc public static let shared = Screenshot()
 
     @objc public private(set) var isTakingScreenshot = false
+    @objc private(set) var capturedFrame: CGRect = .zero
+    @objc private(set) var capturedVisibleFrame: CGRect = .zero
+
     @objc public var shouldRestorePreviousApp = false
 
-    @objc
+    @MainActor @objc
     public func startCapture(completion: @escaping (NSImage?) -> ()) {
         if isTakingScreenshot {
             completion(nil)
@@ -45,6 +48,7 @@ class Screenshot: NSObject {
             return
         }
 
+        ScreenshotPreview.hideForCapture()
         isTakingScreenshot = true
         pushCrosshairCursor()
         setupEventMonitor()
@@ -111,6 +115,11 @@ class Screenshot: NSObject {
         // Async dispatch to allow UI updates (state reset) before capturing
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             let image = screen.takeScreenshot(rect: rect)
+            // Selection coordinates use a top-left origin within the captured display.
+            self.capturedFrame = CGRect(x: screen.frame.minX + rect.minX,
+                                        y: screen.frame.maxY - rect.maxY,
+                                        width: rect.width, height: rect.height)
+            self.capturedVisibleFrame = screen.visibleFrame
             // Finish the capture process with the result
             self.finishCapture(image)
         }

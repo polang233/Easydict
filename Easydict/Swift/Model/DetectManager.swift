@@ -58,21 +58,27 @@ public final class DetectManager: NSObject {
     /// Performs OCR on the query model's image and then detects the language of the OCR result.
     /// - Parameter completion: Callback with the updated query model and optional error.
     public func ocrAndDetectText(completion: @escaping (QueryModel, Error?) -> ()) {
+        let previewImage = queryModel.actionType == .ocrQuery ? queryModel.ocrImage : nil
         ocr { [weak self] ocrResult, error in
             guard let self else {
                 completion(QueryModel(), error)
                 return
             }
 
-            guard let ocrResult else {
-                completion(queryModel, error)
-                return
+            if let ocrResult {
+                queryModel.inputText = ocrResult.mergedText
+                if ocrResult.from != .auto {
+                    queryModel.detectedLanguage = ocrResult.from
+                }
             }
 
-            queryModel.inputText = ocrResult.mergedText
-            let ocrLanguage = ocrResult.from
-            if ocrLanguage != .auto {
-                queryModel.detectedLanguage = ocrLanguage
+            if let previewImage {
+                let lines = ocrResult?.raw as? [EZRecognizedTextObservation] ?? []
+                let source = queryModel.queryFromLanguage
+                let target = queryModel.queryTargetLanguage
+                Task { @MainActor in
+                    ScreenshotPreview.receive(previewImage, lines: lines, source: source, target: target)
+                }
             }
 
             completion(queryModel, error)

@@ -19,6 +19,7 @@ enum SettingTab: Int {
     case privacy
     case favorites
     case about
+    case screenshot
 }
 
 // MARK: - SettingView
@@ -47,6 +48,10 @@ struct SettingView: View {
             ShortcutTab()
                 .tabItem { Label("shortcut", systemImage: "command.square") }
                 .tag(SettingTab.shortcut)
+
+            ScreenshotTab()
+                .tabItem { Label("personal.capture.tab", systemImage: "viewfinder") }
+                .tag(SettingTab.screenshot)
 
             AdvancedTab()
                 .tabItem { Label("advanced", systemImage: "gearshape.2") }
@@ -81,6 +86,8 @@ struct SettingView: View {
         let height: Double = switch selection {
         case .disabled:
             500
+        case .screenshot:
+            440
         case .privacy:
             340
         case .about:

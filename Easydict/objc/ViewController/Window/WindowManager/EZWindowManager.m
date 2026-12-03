@@ -859,6 +859,8 @@ static EZWindowManager *_instance;
     [self closeFloatingWindowIfNotPinnedOrMain];
 
     [self captureWithRestorePreviousApp:NO completion:^(NSImage *_Nullable image) {
+        if (!image) return;
+        [ScreenshotPreview present:image frame:Screenshot.shared.capturedFrame visibleFrame:Screenshot.shared.capturedVisibleFrame];
         BOOL autoQuery = [MyConfiguration.shared autoQueryOCRText];
         [self showFloatingWindowWithOCRImage:image autoQuery:autoQuery actionType:EZActionTypeOCRQuery];
     }];
