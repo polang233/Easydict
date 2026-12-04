@@ -20,9 +20,14 @@
 
 ## Screenshot translation in this fork
 
-Select text on screen to see its translation in place, then switch back to the original image or copy it. In **Settings → Screenshot**, choose whether to show the preview, display the translation by default, and archive each original PNG to a folder of your choice. In-place translation uses installed Apple translation languages on macOS 26 or later.
+Capture a screen region to see its translation over the original text. The overlay follows the original layout and preserves text colors where it can match the translated words. You can compare translations, copy the original image, or save each capture as a PNG.
 
-<img src="docs/user-docs/images/screenshot-settings.png" width="640" alt="Screenshot settings for preview, in-place translation, and the PNG archive folder">
+In **Settings → Screenshot**, choose how to translate and extract text:
+
+- **Translation service** follows the screenshot window’s configured service order by default. Pick a preferred service here, or switch services in the overlay. For local translation, enable **LM Studio** in **Settings → Services**, fetch the model list from your running LM Studio server, and select a model.
+- **Text extraction** uses the regular OCR result by default. Select an installed vision GGUF with a matching projector to extract text or copy a Markdown table on demand. The extraction process exits when the action finishes.
+
+<img src="docs/user-docs/images/screenshot-settings-en.png" width="640" alt="Screenshot settings with translation service, text extraction engine, and original PNG archive options">
 
 [Download this fork for Apple Silicon](https://github.com/polang233/Easydict/releases/latest)
 

@@ -45,6 +45,7 @@ FOUNDATION_EXPORT EZServiceType const EZServiceTypeCaiyun;
 FOUNDATION_EXPORT EZServiceType const EZServiceTypeAlibaba;
 FOUNDATION_EXPORT EZServiceType const EZServiceTypeGemini;
 FOUNDATION_EXPORT EZServiceType const EZServiceTypeOllama;
+FOUNDATION_EXPORT EZServiceType const EZServiceTypeLMStudio NS_SWIFT_NAME(ServiceType.lmStudio);
 FOUNDATION_EXPORT EZServiceType const EZServiceTypePolishing;
 FOUNDATION_EXPORT EZServiceType const EZServiceTypeSummary;
 FOUNDATION_EXPORT EZServiceType const EZServiceTypeDeepSeek;

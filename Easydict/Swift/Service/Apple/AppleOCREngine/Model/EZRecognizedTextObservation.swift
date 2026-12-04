@@ -21,6 +21,7 @@ struct EZRecognizedTextObservation: Codable, Equatable, CustomStringConvertible 
     let uuid: UUID
     let confidence: Float
     let topCandidates: [EZRecognizedText]
+    var words: [OCRWordBox]?
 
     // MARK: - CustomStringConvertible
 
@@ -210,4 +211,10 @@ extension [EZRecognizedTextObservation] {
         result += "]"
         return result
     }
+}
+
+/// UTF-16 range in the top candidate and normalized Vision bounds.
+struct OCRWordBox: Codable {
+    let range: NSRange
+    let box: CGRect
 }

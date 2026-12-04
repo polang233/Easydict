@@ -74,10 +74,11 @@ public final class DetectManager: NSObject {
 
             if let previewImage {
                 let lines = ocrResult?.raw as? [EZRecognizedTextObservation] ?? []
+                let recognized = ocrResult?.mergedText ?? ""
                 let source = queryModel.queryFromLanguage
                 let target = queryModel.queryTargetLanguage
                 Task { @MainActor in
-                    ScreenshotPreview.receive(previewImage, lines: lines, source: source, target: target)
+                    ScreenshotPreview.receive(previewImage, lines: lines, text: recognized, source: source, target: target)
                 }
             }
 

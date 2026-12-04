@@ -127,13 +127,13 @@ public class BaseOpenAIService: StreamService {
     }
 
     override func fetchRemoteModelIDs() async throws -> [String] {
-        guard !apiKey.trim().isEmpty else {
+        guard !apiKeyRequirement().requiresKeyForRequest || !apiKey.trim().isEmpty else {
             throw QueryError(type: .missingSecretKey, message: "API key is empty")
         }
 
         let data = try await fetchRemoteModelData(
             url: try remoteModelsURL(),
-            headers: [
+            headers: apiKey.isEmpty ? [.accept("application/json")] : [
                 .authorization(bearerToken: apiKey),
                 HTTPHeader(name: "api-key", value: apiKey),
                 .accept("application/json"),
@@ -153,6 +153,8 @@ public class BaseOpenAIService: StreamService {
             reasoningEffort: reasoningEffort
         )
     }
+
+    var modelIdleTTL: Int? { nil }
 
     // MARK: Stream Hooks
 
@@ -186,7 +188,7 @@ public class BaseOpenAIService: StreamService {
         endpoint: URL,
         onResult: @escaping @Sendable (ChatStreamResult) -> ()
     ) async throws {
-        try await OpenAIStreamTransport().stream(
+        try await OpenAIStreamTransport(idleTTL: modelIdleTTL).stream(
             query: query,
             url: endpoint,
             apiKey: apiKey,
@@ -413,7 +415,7 @@ public class BaseOpenAIService: StreamService {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             request.setValue(apiKey, forHTTPHeaderField: "api-key")
         }
-        request.httpBody = try JSONEncoder().encode(query)
+        request.httpBody = try OpenAIStreamTransport.encode(query, idleTTL: modelIdleTTL)
         return request
     }
 

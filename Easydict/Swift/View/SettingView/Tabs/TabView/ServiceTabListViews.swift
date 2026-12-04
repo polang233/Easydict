@@ -398,7 +398,7 @@ private struct ServiceIcon: View {
     let containerSize: CGFloat
 
     var body: some View {
-        Image(type.rawValue)
+        (type == .lmStudio ? Image(systemName: "desktopcomputer") : Image(type.rawValue))
             .resizable()
             .scaledToFit()
             .frame(width: iconSize, height: iconSize)

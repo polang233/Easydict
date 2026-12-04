@@ -26,6 +26,7 @@ NSString *const EZServiceTypeCaiyun = @"Caiyun";
 NSString *const EZServiceTypeAlibaba = @"Alibaba";
 NSString *const EZServiceTypeGemini = @"Gemini";
 NSString *const EZServiceTypeOllama = @"Ollama";
+NSString *const EZServiceTypeLMStudio = @"LMStudio";
 NSString *const EZServiceTypePolishing = @"Polishing";
 NSString *const EZServiceTypeSummary = @"Summary";
 NSString *const EZServiceTypeDeepSeek = @"DeepSeek";

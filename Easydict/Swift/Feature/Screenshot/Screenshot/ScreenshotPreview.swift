@@ -15,9 +15,16 @@ final class ScreenshotPreview: NSObject, ObservableObject {
     let image: NSImage
     @Published var showTranslation = Defaults[.captureShowTranslation]
     @Published var archive: URL?
+    @Published var extractionStatus = ""
     @Published var archiveFailed = false
     @Published var status = NSLocalizedString("preview_wait", comment: "")
     @Published fileprivate var regions: [TranslatedRegion] = []
+    @Published fileprivate var serviceTitle = NSLocalizedString("capture.translate", comment: "")
+    @Published fileprivate var recognizedText = ""
+    fileprivate var serviceIDs: [String] = []
+    fileprivate var selectedID: String?
+    private var cached: [String: [TranslatedRegion]] = [:]
+    private var translateWith: ((String) async throws -> [TranslatedRegion])?
     private var task: Task<Void, Never>?
 
     private init(image: NSImage) {
@@ -25,6 +32,7 @@ final class ScreenshotPreview: NSObject, ObservableObject {
     }
 
     @objc static func hideForCapture() {
+        (controlPanel?.contentView as? ScreenshotControls)?.extractionButton?.cancel()
         controlPanel?.orderOut(nil)
         imagePanel?.orderOut(nil)
         current?.task?.cancel()
@@ -105,61 +113,124 @@ final class ScreenshotPreview: NSObject, ObservableObject {
         }
     }
 
-    static func receive(_ image: NSImage, lines: [EZRecognizedTextObservation], source: Language, target: Language) {
+    static func translationServices(_ window: EZWindowType) -> [QueryService] {
+        LocalStorage.shared().enabledServices(window).filter {
+            $0.supportedQueryType().contains(.translation) && ![.polishing, .summary].contains($0.serviceType())
+        }
+    }
+
+    fileprivate func selectService(_ id: String) {
+        guard serviceIDs.contains(id), let translateWith else { return }
+        task?.cancel()
+        extractionStatus = ""
+        selectedID = id
+        serviceTitle = QueryServiceFactory.shared.metadata(withTypeId: id)?.title ?? id
+        if let regions = cached[id] {
+            self.regions = regions
+            status = ""
+            showTranslation = true
+            return
+        }
+        regions = []
+        status = NSLocalizedString("preview_translating", comment: "")
+        task = Task {
+            do {
+                let translated = try await translateWith(id)
+                try Task.checkCancellation()
+                cached[id] = translated
+                regions = translated
+                status = ""
+            } catch {
+                guard !Task.isCancelled else { return }
+                regions = []
+                status = error.localizedDescription
+            }
+        }
+    }
+
+    static func receive(_ image: NSImage, lines: [EZRecognizedTextObservation], text: String, source: Language, target: Language) {
         guard let preview = current, image === preview.image else { return }
         preview.task?.cancel()
+        preview.recognizedText = text
+        preview.cached = [:]
         preview.regions = []
+        preview.translateWith = nil
+        preview.serviceIDs = []
+        preview.selectedID = nil
+        preview.serviceTitle = NSLocalizedString("capture.translate", comment: "")
         guard !lines.isEmpty else {
             preview.status = NSLocalizedString("preview_empty", comment: "")
             return
         }
-        guard #available(macOS 26, *) else {
-            preview.status = NSLocalizedString("preview_system", comment: "")
+        guard source != .auto, target != .auto else {
+            preview.status = NSLocalizedString("capture.unknown.languages", comment: "")
             return
         }
-        preview.status = NSLocalizedString("preview_translating", comment: "")
-        preview.task = Task {
-            let mapper = AppleLanguageMapper.shared
-            guard source != .auto, mapper.supportedLanguages[source] != nil,
-                  target != .auto, mapper.supportedLanguages[target] != nil else {
-                preview.status = NSLocalizedString("preview_languages", comment: "")
-                return
+        let window = Defaults[.shortcutSelectTranslateWindowType]
+        let services = translationServices(window)
+        let ids = services.map(\.serviceTypeWithUniqueID)
+        guard !ids.isEmpty else {
+            preview.status = NSLocalizedString("capture.no.services", comment: "")
+            return
+        }
+        let blocks = PreviewTextBlock.layout(lines, size: image.size, separator: source.requiresWordSpacing ? " " : "",
+                                             leftToRight: source.localeLanguage.characterDirection == .leftToRight)
+        guard !blocks.isEmpty else {
+            preview.status = NSLocalizedString("preview_empty", comment: "")
+            return
+        }
+        let samples = BackgroundSamples(image: image)
+        let runs = blocks.map { $0.colorRuns(samples: samples, separator: source.requiresWordSpacing ? " " : "") }
+        let bases = runs.map { $0.max(by: { $0.text.count < $1.text.count })?.color ?? NSColor.black }
+        preview.serviceIDs = ids
+        preview.translateWith = { id in
+            guard let service = QueryServiceFactory.shared.service(withTypeId: id) else {
+                throw QueryError(type: .parameter, message: NSLocalizedString("capture.no.services", comment: ""))
             }
-            let from = Locale.Language(identifier: mapper.languageCode(for: source))
-            let to = Locale.Language(identifier: mapper.languageCode(for: target))
-            if from == to {
-                preview.status = ""
-                return
-            }
-            let availability = await LanguageAvailability().status(from: from, to: to)
-            guard !Task.isCancelled else { return }
-            guard availability == .installed else {
-                preview.status = NSLocalizedString("preview_languages", comment: "")
-                return
-            }
-            do {
-                let session = TranslationSession(installedSource: from, target: to)
-                let blocks = PreviewTextBlock.layout(lines, size: image.size, separator: source.requiresWordSpacing ? " " : "",
-                                                     leftToRight: from.characterDirection == .leftToRight)
-                guard !blocks.isEmpty else {
-                    preview.status = NSLocalizedString("preview_empty", comment: "")
-                    return
-                }
-                let requests = blocks.enumerated().map { index, block in
-                    TranslationSession.Request(sourceText: block.text, clientIdentifier: String(index))
-                }
-                let results = try await session.translations(from: requests)
+            service.windowType = window
+            service.queryType = .translation
+            service.queryModel.actionType = .ocrQuery
+            service.queryModel.userSourceLanguage = source
+            service.queryModel.userTargetLanguage = target
+            var answers: [String: String] = [:]
+            func translate(_ input: String) async throws -> String {
                 try Task.checkCancellation()
-                let samples = BackgroundSamples(image: image)
-                preview.regions = results.compactMap { response in
-                    guard let id = response.clientIdentifier, let i = Int(id), blocks.indices.contains(i),
-                          !response.targetText.isEmpty else { return nil }
-                    return TranslatedRegion(block: blocks[i], translation: response.targetText, samples: samples)
+                if let answer = answers[input] { return answer }
+                service.queryModel.inputText = input
+                service.resetServiceResult()
+                let result = try await service.translate(input, from: source, to: target, enablePrehandle: true)
+                if let error = result.error { throw error }
+                guard let answer = result.translatedText, !answer.isEmpty else {
+                    throw QueryError(type: .api, message: NSLocalizedString("capture.no.result", comment: ""))
                 }
-                preview.status = ""
-            } catch {
-                if !Task.isCancelled { preview.status = error.localizedDescription }
+                answers[input] = answer
+                return answer
             }
+            var output: [TranslatedRegion] = []
+            for index in blocks.indices {
+                let answer = try await translate(blocks[index].text)
+                let styled = NSMutableAttributedString(string: answer, attributes: [.foregroundColor: bases[index]])
+                for run in runs[index] where run.color != bases[index] {
+                    if let phrase = try? await translate(run.text) {
+                        TranslatedRegion.tintMatches(of: phrase, in: styled, color: run.color)
+                    }
+                }
+                try Task.checkCancellation()
+                output.append(TranslatedRegion(block: blocks[index], translation: styled, samples: samples))
+            }
+            return output
+        }
+        let configured = Defaults[.captureTranslationService]
+        let first = services.first { service in
+            service.queryModel.inputText = text
+            service.queryModel.userSourceLanguage = source
+            return service.enabledQuery && service.enabledAutoQuery
+        }
+        let chosen = ids.contains(configured) ? configured : first?.serviceTypeWithUniqueID
+        if Defaults[.autoQueryOCRText], let chosen {
+            preview.selectService(chosen)
+        } else {
+            preview.status = NSLocalizedString("capture.choose.service", comment: "")
         }
     }
 }
@@ -176,6 +247,7 @@ private final class PreviewButton: NSButton {
 private final class ScreenshotControls: NSVisualEffectView {
     let preview: ScreenshotPreview
     var resizePanel: ((CGSize) -> Void)?
+    private(set) var extractionButton: XiaomiScreenshotOCRButton?
     private var observations = Set<AnyCancellable>()
     private let row = NSStackView()
     private let folder = PreviewButton()
@@ -212,7 +284,33 @@ private final class ScreenshotControls: NSVisualEffectView {
         divider.heightAnchor.constraint(equalToConstant: 16).isActive = true
         let close = PreviewButton()
         configure(close, symbol: "xmark", label: "personal.capture.close", action: #selector(dismiss))
-        for view in [copy, folder, divider, toggle, close] { row.addArrangedSubview(view) }
+        for view in [copy, folder] { row.addArrangedSubview(view) }
+        if Defaults[.captureExtractionEngine] != "default" {
+            let button = XiaomiScreenshotOCRButton(image: preview.image) { [weak preview] message in
+                preview?.extractionStatus = message
+            }
+            extractionButton = button
+            row.addArrangedSubview(button)
+        } else {
+            let button = PreviewButton()
+            configure(button, symbol: "text.viewfinder", label: "capture.copy.text", action: #selector(copyRecognizedText))
+            preview.$recognizedText.sink { [weak button] in button?.isEnabled = !$0.isEmpty }.store(in: &observations)
+            row.addArrangedSubview(button)
+        }
+        for view in [divider, toggle] { row.addArrangedSubview(view) }
+        let selector = PreviewButton()
+        configure(selector, symbol: "chevron.down", label: "capture.choose.service", action: #selector(showServices(_:)))
+        selector.imagePosition = .imageTrailing
+        row.addArrangedSubview(selector)
+        preview.$serviceTitle.sink { [weak self, weak selector] title in
+            selector?.title = title
+            self?.updateSize()
+        }.store(in: &observations)
+        row.addArrangedSubview(close)
+        preview.$showTranslation.sink { [weak toggle] visible in
+            toggle?.state = visible ? .on : .off
+            toggle?.contentTintColor = visible ? .controlAccentColor : nil
+        }.store(in: &observations)
 
         status.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         status.textColor = .secondaryLabelColor
@@ -231,8 +329,8 @@ private final class ScreenshotControls: NSVisualEffectView {
             status.topAnchor.constraint(equalTo: row.bottomAnchor, constant: 1),
         ])
         preview.$archive.sink { [weak self] in self?.folder.isEnabled = $0 != nil }.store(in: &observations)
-        preview.$status.combineLatest(preview.$archiveFailed).sink { [weak self] text, failed in
-            let message = failed ? NSLocalizedString("preview_archive_error", comment: "") : text
+        preview.$status.combineLatest(preview.$archiveFailed, preview.$extractionStatus).sink { [weak self] text, failed, extraction in
+            let message = !extraction.isEmpty ? extraction : (failed ? NSLocalizedString("preview_archive_error", comment: "") : text)
             self?.status.stringValue = message
             self?.status.toolTip = message
             self?.status.isHidden = message.isEmpty
@@ -268,6 +366,32 @@ private final class ScreenshotControls: NSVisualEffectView {
         let key = preview.image.writeToPasteboard() ? "preview_copied" : "preview_copy_error"
         sender.title = NSLocalizedString(key, comment: "")
         updateSize()
+    }
+
+    @objc private func showServices(_ sender: NSButton) {
+        let menu = NSMenu()
+        for id in preview.serviceIDs {
+            let title = QueryServiceFactory.shared.metadata(withTypeId: id)?.title ?? id
+            let item = menu.addItem(withTitle: title, action: #selector(selectTranslation(_:)), keyEquivalent: "")
+            item.representedObject = id
+            item.state = id == preview.selectedID ? .on : .off
+            item.target = self
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.isFlipped ? sender.bounds.maxY : 0), in: sender)
+    }
+
+    @objc private func selectTranslation(_ item: NSMenuItem) {
+        if let id = item.representedObject as? String {
+            preview.showTranslation = true
+            preview.selectService(id)
+        }
+    }
+
+    @objc private func copyRecognizedText() {
+        guard !preview.recognizedText.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        let ok = NSPasteboard.general.setString(preview.recognizedText, forType: .string)
+        preview.extractionStatus = NSLocalizedString(ok ? "preview_copied" : "preview_copy_error", comment: "")
     }
 
     @objc private func reveal() {
@@ -316,6 +440,7 @@ private struct ScreenshotPreviewImage: View {
 private struct PreviewTextBlock {
     var text: String
     var rect: CGRect
+    var sources: [EZRecognizedTextObservation]
     var fragments: [CGRect]
     var rows: [CGRect]
     var lineHeight: CGFloat
@@ -329,7 +454,7 @@ private struct PreviewTextBlock {
             let rect = CGRect(x: box.minX * size.width, y: (1 - box.maxY) * size.height,
                               width: box.width * size.width, height: box.height * size.height)
             guard !rect.isEmpty, !observation.firstText.isEmpty else { return nil }
-            return Self(text: observation.firstText, rect: rect, fragments: [rect], rows: [rect], lineHeight: rect.height)
+            return Self(text: observation.firstText, rect: rect, sources: [observation], fragments: [rect], rows: [rect], lineHeight: rect.height)
         }.sorted { $0.rect.midY < $1.rect.midY }
         guard !fragments.isEmpty else { return [] }
         let heights = fragments.map(\.lineHeight).sorted()
@@ -357,6 +482,7 @@ private struct PreviewTextBlock {
                         row[index].text += separator + fragment.text
                         row[index].rect = last.rect.union(fragment.rect)
                         row[index].rows = [row[index].rect]
+                        row[index].sources += fragment.sources
                         row[index].fragments.append(fragment.rect)
                         continue
                     }
@@ -369,6 +495,7 @@ private struct PreviewTextBlock {
                 blocks[index].text += separator + next.text
                 blocks[index].rect = last.rect.union(next.rect)
                 blocks[index].rows.append(next.rect)
+                blocks[index].sources += next.sources
                 blocks[index].fragments += next.fragments
             } else {
                 for index in row.indices { row[index].isAloneOnRow = row.count == 1 }
@@ -396,6 +523,42 @@ private struct PreviewTextBlock {
         return blocks
     }
 
+    /// Keep adjacent words of a similar color in one translation request.
+    func colorRuns(samples: BackgroundSamples?, separator: String) -> [(text: String, color: NSColor)] {
+        var runs: [(text: String, color: NSColor)] = []
+        func append(_ text: String, _ color: NSColor) {
+            if let previous = runs.last?.color,
+               max(abs(previous.redComponent - color.redComponent), abs(previous.greenComponent - color.greenComponent),
+                   abs(previous.blueComponent - color.blueComponent)) < 0.16 {
+                runs[runs.count - 1].text += text
+            } else {
+                runs.append((text, color))
+            }
+        }
+        for (index, source) in sources.enumerated() {
+            if index > 0, !runs.isEmpty { runs[runs.count - 1].text += separator }
+            let string = source.firstText as NSString
+            let background = samples?.color(near: fragments[index]) ?? NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
+            let light = background.brightnessComponent > 0.55 ? CGFloat(0) : 1
+            let fallback = samples?.ink(in: source.boundingBox, background: background)
+                ?? NSColor(srgbRed: light, green: light, blue: light, alpha: 1)
+            var end = 0
+            for word in source.words ?? [] {
+                let start = word.range.location
+                guard start >= end, NSMaxRange(word.range) <= string.length else { continue }
+                let color = samples?.ink(in: word.box, background: background) ?? fallback
+                let range = NSRange(location: end, length: NSMaxRange(word.range) - end)
+                let piece = string.substring(with: range)
+                append(piece, piece.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? (runs.last?.color ?? color) : color)
+                end = NSMaxRange(word.range)
+            }
+            if end < string.length {
+                append(string.substring(from: end), end == 0 ? fallback : (runs.last?.color ?? fallback))
+            }
+        }
+        return runs
+    }
+
     private func continues(with next: CGRect) -> Bool {
         guard let previous = rows.last else { return false }
         let height = min(previous.height, next.height)
@@ -413,14 +576,39 @@ private struct TranslatedRegion {
     let frame: CGRect
     let text: NSAttributedString
 
-    init(block: PreviewTextBlock, translation: String, samples: BackgroundSamples?) {
+    /// Color confident phrase matches in the complete translation, preserving its grammar and word order.
+    static func tintMatches(of phrase: String, in target: NSMutableAttributedString, color: NSColor) {
+        var words: [String] = []
+        phrase.enumerateSubstrings(in: phrase.startIndex..<phrase.endIndex, options: .byWords) { word, _, _, _ in
+            if let word, word.rangeOfCharacter(from: .alphanumerics) != nil { words.append(word) }
+        }
+        var start = 0
+        let text = target.string as NSString
+        while start < words.count {
+            var end = min(start + 12, words.count)
+            while end > start {
+                let candidate = words[start..<end]
+                let length = candidate.reduce(0) { $0 + $1.count }
+                if length < 2 || (candidate.count == 1 && length < 5 && words.count > 1) { end = start; break }
+                let pattern = candidate.map(NSRegularExpression.escapedPattern(for:)).joined(separator: #"[\s\p{P}]*"#)
+                let left = candidate.first?.first?.isASCII == true ? #"(?<![a-zA-Z0-9])"# : ""
+                let right = candidate.last?.last?.isASCII == true ? #"(?![a-zA-Z0-9])"# : ""
+                let match = text.range(of: left + pattern + right, options: [.regularExpression, .caseInsensitive])
+                if match.location != NSNotFound {
+                    target.addAttribute(.foregroundColor, value: color, range: match)
+                    break
+                }
+                end -= 1
+            }
+            start = max(start + 1, end)
+        }
+    }
+
+    init(block: PreviewTextBlock, translation: NSAttributedString, samples: BackgroundSamples?) {
         masks = block.fragments.map { rect in
             let color = samples?.color(near: rect) ?? NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
             return (rect.insetBy(dx: -rect.height * 0.13, dy: -rect.height * 0.2), color)
         }
-        let background = masks[0].color
-        let brightness = 0.299 * background.redComponent + 0.587 * background.greenComponent
-            + 0.114 * background.blueComponent
         let style = NSMutableParagraphStyle()
         style.alignment = block.centered ? .center : .natural
         if let first = block.rows.first, block.rows.count > 1 {
@@ -435,11 +623,10 @@ private struct TranslatedRegion {
         var label: NSAttributedString
         var measured: CGRect
         repeat {
-            label = NSAttributedString(string: translation, attributes: [
-                .font: NSFont.systemFont(ofSize: fontSize),
-                .paragraphStyle: style,
-                .foregroundColor: brightness > 0.55 ? NSColor.black : NSColor.white,
-            ])
+            let styled = NSMutableAttributedString(attributedString: translation)
+            styled.addAttributes([.font: NSFont.systemFont(ofSize: fontSize), .paragraphStyle: style],
+                                 range: NSRange(location: 0, length: styled.length))
+            label = styled
             let constraint = CGSize(width: single ? .greatestFiniteMagnitude : box.width, height: .greatestFiniteMagnitude)
             measured = label.boundingRect(with: constraint, options: .usesLineFragmentOrigin)
             if measured.height <= box.height && measured.width <= box.width { break }
@@ -460,27 +647,60 @@ private struct BackgroundSamples {
     let size: CGSize
 
     init?(image: NSImage) {
-        guard let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
-              let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: 256, height: 256, bitsPerComponent: 8,
-                                      bytesPerRow: 1024, space: space,
+        guard let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let scale = min(1, 3072 / CGFloat(max(source.width, source.height)))
+        let width = max(1, Int(CGFloat(source.width) * scale))
+        let height = max(1, Int(CGFloat(source.height) * scale))
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: space,
                                       bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue |
                                           CGBitmapInfo.byteOrder32Big.rawValue)
         else { return nil }
         // Interpolating bright glyphs into these samples leaves visible bands on flat backgrounds.
         context.interpolationQuality = .none
-        context.draw(source, in: CGRect(x: 0, y: 0, width: 256, height: 256))
+        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
         size = image.size
         self.context = context
+    }
+
+    /// Sample the strongest stroke pixels. Background and antialiased edges occupy most of a word box.
+    func ink(in box: CGRect, background: NSColor) -> NSColor? {
+        guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        let width = CGFloat(context.width), height = CGFloat(context.height)
+        let left = max(0, Int(box.minX * width)), right = min(context.width, Int(ceil(box.maxX * width)))
+        let top = max(0, Int((1 - box.maxY) * height)), bottom = min(context.height, Int(ceil((1 - box.minY) * height)))
+        guard right > left, bottom > top else { return nil }
+        let bg = [background.redComponent, background.greenComponent, background.blueComponent].map { Int($0 * 255) }
+        var histogram: [Int: Int] = [:]
+        var strongest = 0
+        let step = max(1, Int(sqrt(Double((right - left) * (bottom - top)) / 1600)))
+        for y in stride(from: top, to: bottom, by: step) {
+            for x in stride(from: left, to: right, by: step) {
+                let i = y * context.bytesPerRow + x * 4
+                let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
+                let distance = abs(r - bg[0]) + abs(g - bg[1]) + abs(b - bg[2])
+                guard distance > 36 else { continue }
+                strongest = max(strongest, distance)
+                histogram[r << 16 | g << 8 | b, default: 0] += 1
+            }
+        }
+        let candidates = histogram.filter { entry in
+            let k = entry.key
+            return abs((k >> 16) - bg[0]) + abs(((k >> 8) & 255) - bg[1]) + abs((k & 255) - bg[2]) >= strongest * 3 / 4
+        }
+        guard let key = candidates.max(by: { ($0.value, $0.key) < ($1.value, $1.key) })?.key else { return nil }
+        return NSColor(srgbRed: CGFloat(key >> 16) / 255, green: CGFloat((key >> 8) & 255) / 255,
+                       blue: CGFloat(key & 255) / 255, alpha: 1)
     }
 
     func color(near rect: CGRect) -> NSColor {
         guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else {
             return NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
         }
-        let y = min(255, max(0, Int(rect.minY / size.height * 256) - 1))
+        let y = min(context.height - 1, max(0, Int(rect.minY / size.height * CGFloat(context.height)) - 1))
         let colors = [0.25, 0.5, 0.75].map { fraction in
-            let x = min(255, max(0, Int((rect.minX + rect.width * fraction) / size.width * 256)))
+            let x = min(context.width - 1, max(0, Int((rect.minX + rect.width * fraction) / size.width * CGFloat(context.width))))
             let index = y * context.bytesPerRow + x * 4
             return (0..<3).map { CGFloat(pixels[index + $0]) / 255 }
         }

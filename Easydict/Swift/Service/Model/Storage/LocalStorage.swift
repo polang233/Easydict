@@ -467,9 +467,9 @@ final class LocalStorage: NSObject {
     ///   - windowType: Window the service belongs to.
     private func updateServiceInfo(_ service: QueryService, windowType: EZWindowType) {
         let info = serviceInfo(withType: service.serviceType(), serviceId: service.uuid, windowType: windowType)
+        service.windowType = windowType
         service.enabled = info?.enabled ?? true
         service.enabledQuery = info?.enabledQuery ?? true
-        service.windowType = windowType
         service.uuid = info?.uuid ?? service.uuid
     }
 

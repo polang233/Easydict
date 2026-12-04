@@ -17,7 +17,8 @@ import OpenAI
 struct OpenAIStreamTransport: Sendable {
     // MARK: Lifecycle
 
-    init(session: URLSession = .shared) {
+    init(session: URLSession = .shared, idleTTL: Int? = nil) {
+        self.idleTTL = idleTTL
         self.session = session
     }
 
@@ -74,7 +75,7 @@ struct OpenAIStreamTransport: Sendable {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             request.setValue(apiKey, forHTTPHeaderField: "api-key")
         }
-        request.httpBody = try JSONEncoder().encode(query)
+        request.httpBody = try Self.encode(query, idleTTL: idleTTL)
         return request
     }
 
@@ -125,6 +126,14 @@ struct OpenAIStreamTransport: Sendable {
 
     private static let maximumErrorBodySize = 64 * 1024
 
+    static func encode(_ query: ChatQuery, idleTTL: Int?) throws -> Data {
+        let data = try JSONEncoder().encode(query)
+        guard let idleTTL, var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return data }
+        object["ttl"] = idleTTL
+        return try JSONSerialization.data(withJSONObject: object)
+    }
+
+    private let idleTTL: Int?
     private let session: URLSession
 
     private func completedEvent(from buffer: inout Data) -> Data? {

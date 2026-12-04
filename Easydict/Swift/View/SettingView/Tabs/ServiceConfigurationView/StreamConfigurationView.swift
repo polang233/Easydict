@@ -288,7 +288,7 @@ struct StreamConfigurationView: View {
     }
 
     private var fetchModelsTitle: LocalizedStringKey {
-        service.serviceType() == .ollama
+        [.ollama, .lmStudio].contains(service.serviceType())
             ? "service.configuration.fetch_models.local_title"
             : "service.configuration.fetch_models.title"
     }

@@ -277,7 +277,9 @@
     
     EZQueryService *service = self.service;
     NSString *iconName = service.iconName ?: result.serviceTypeWithUniqueIdentifier;
-    self.serviceIcon.image = [NSImage imageNamed:iconName];
+    self.serviceIcon.image = [iconName isEqualToString:EZServiceTypeLMStudio]
+        ? [NSImage imageWithSystemSymbolName:@"desktopcomputer" accessibilityDescription:@"LM Studio"]
+        : [NSImage imageNamed:iconName];
     
     NSString *serviceName = service.name ?: result.serviceTypeWithUniqueIdentifier;
     self.serviceNameLabel.attributedStringValue = [NSAttributedString mm_attributedStringWithString:serviceName font:[NSFont systemFontOfSize:13]];

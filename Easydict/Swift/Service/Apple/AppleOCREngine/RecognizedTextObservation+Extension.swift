@@ -82,7 +82,8 @@ extension RecognizedTextObservation {
             bottomLeft: bottomLeft,
             uuid: uuid,
             confidence: topCandidate.confidence,
-            topCandidates: ezCandidates
+            topCandidates: ezCandidates,
+            words: topCandidate.previewWordBoxes
         )
     }
 }
@@ -97,5 +98,20 @@ extension [RecognizedTextObservation] {
     /// - Returns: Array of EZRecognizedTextObservation for consistent processing
     func toEZRecognizedTextObservations() -> [EZRecognizedTextObservation] {
         compactMap { $0.toEZRecognizedTextObservation() }
+    }
+}
+
+
+@available(macOS 15, *)
+extension RecognizedText {
+    var previewWordBoxes: [OCRWordBox] {
+        let text = string
+        var boxes: [OCRWordBox] = []
+        text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: [.byWords, .substringNotRequired]) { _, range, _, _ in
+            if let box = self.boundingBox(for: range)?.boundingBox.cgRect {
+                boxes.append(OCRWordBox(range: NSRange(range, in: text), box: box))
+            }
+        }
+        return boxes
     }
 }

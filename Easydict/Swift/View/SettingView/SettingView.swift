@@ -87,7 +87,7 @@ struct SettingView: View {
         case .disabled:
             500
         case .screenshot:
-            440
+            670
         case .privacy:
             340
         case .about:
