@@ -6,6 +6,7 @@
 //  Copyright © 2024 izual. All rights reserved.
 //
 
+import Defaults
 import Foundation
 import SystemConfiguration
 
@@ -24,8 +25,6 @@ public final class DetectManager: NSObject {
     public init(model: QueryModel) {
         self.queryModel = model
 
-        self.ocrService = AppleService.shared
-
         super.init()
     }
 
@@ -35,13 +34,31 @@ public final class DetectManager: NSObject {
         self.allowsDetachedDetection = true
     }
 
+    deinit {
+        ocrTask?.cancel()
+        combinedOCRRequest?.cancel()
+    }
+
     // MARK: Public
 
     /// The query model containing text and image data to be processed.
     public var queryModel: QueryModel
 
     /// The OCR service used for text recognition (defaults to AppleService).
-    public private(set) var ocrService: QueryService
+    public var ocrService: QueryService {
+        let identifier = Defaults[.ocrServiceID]
+        if let service = Self.selectedOCRService(identifier) {
+            return service
+        }
+        return AppleService.shared
+    }
+
+    // MARK: - Public Methods
+
+    @MainActor
+    public var isAwaitingCombinedOCRSource: Bool {
+        combinedOCRRequest?.sourceDelivered == false
+    }
 
     // MARK: - Static Factory
 
@@ -53,37 +70,73 @@ public final class DetectManager: NSObject {
         DetectManager(model: model)
     }
 
-    // MARK: - Public Methods
+    public func cancelOCR() {
+        combinedOCRRequest?.cancel()
+        combinedOCRRequest = nil
+        latestOCRRequestID = nil
+        ocrTask?.cancel()
+        ocrTask = nil
+    }
+
+    /// Returns an enabled translator backed by the same configured image service.
+    @MainActor
+    @objc(combinedOCRServiceIn:)
+    public func combinedOCRService(in services: [QueryService]) -> StreamService? {
+        guard let selected = ocrService as? StreamService else { return nil }
+        return services.compactMap { $0 as? StreamService }.first {
+            $0.enabled && $0.enabledQuery && $0.serviceUsageStatus() != .alwaysOff
+                && !$0.supportedQueryType().isEmpty && selected.canCombineOCR(with: $0)
+        }
+    }
+
+    @MainActor
+    @objc(ocrAndTranslateWithService:progress:ocrCompletion:stateUpdate:translation:)
+    public func ocrAndTranslate(
+        using service: StreamService, progress: @escaping (String) -> (),
+        ocrCompletion: @escaping (QueryModel, Error?) -> (),
+        stateUpdate: @escaping (QueryResult) -> () = { _ in },
+        translation: @escaping (QueryResult, Error?) -> ()
+    ) {
+        cancelOCR()
+        let model = queryModel
+        service.queryModel = model
+        let previewImage = model.ocrImage
+        let isSnip = model.actionType == .ocrQuery
+        let identifier = UUID()
+        let request = OCRTranslationRequest(
+            identifier: identifier, model: model, service: service,
+            isCurrent: { [weak self, weak model] in
+                self?.queryModel === model && self?.combinedOCRRequest?.identifier == identifier
+            }, sourceProgress: progress, sourceCompletion: { [weak self] model, error in
+                if (error as? CocoaError)?.code != .userCancelled {
+                    self?.updateScreenshotPreview(
+                        model, image: previewImage, isSnip: isSnip, text: error == nil ? model.inputText : "", raw: nil
+                    )
+                }
+                ocrCompletion(model, error)
+            }, translation: translation,
+            stateUpdate: stateUpdate,
+            finished: { [weak self] in
+                // A replacement can install a new request before the cancelled task unwinds.
+                if self?.combinedOCRRequest?.identifier == identifier {
+                    self?.combinedOCRRequest = nil
+                }
+            }
+        )
+        combinedOCRRequest = request
+        request.start()
+    }
 
     /// Performs OCR on the query model's image and then detects the language of the OCR result.
     /// - Parameter completion: Callback with the updated query model and optional error.
     public func ocrAndDetectText(completion: @escaping (QueryModel, Error?) -> ()) {
-        let previewImage = queryModel.actionType == .ocrQuery ? queryModel.ocrImage : nil
-        ocr { [weak self] ocrResult, error in
-            guard let self else {
-                completion(QueryModel(), error)
-                return
-            }
+        ocrAndDetectText(progress: { _ in }, completion: completion)
+    }
 
-            if let ocrResult {
-                queryModel.inputText = ocrResult.mergedText
-                if ocrResult.from != .auto {
-                    queryModel.detectedLanguage = ocrResult.from
-                }
-            }
-
-            if let previewImage {
-                let lines = ocrResult?.raw as? [EZRecognizedTextObservation] ?? []
-                let recognized = ocrResult?.mergedText ?? ""
-                let source = queryModel.queryFromLanguage
-                let target = queryModel.queryTargetLanguage
-                Task { @MainActor in
-                    ScreenshotPreview.receive(previewImage, lines: lines, text: recognized, source: source, target: target)
-                }
-            }
-
-            completion(queryModel, error)
-        }
+    public func ocrAndDetectText(
+        progress: @escaping (String) -> (), completion: @escaping (QueryModel, Error?) -> ()
+    ) {
+        ocrAndDetectText(using: ocrService, progress: progress, completion: completion)
     }
 
     /// Detects the language of the given text using Apple, Google, and/or Baidu services
@@ -161,29 +214,7 @@ public final class DetectManager: NSObject {
     /// Performs OCR on the query model's image.
     /// - Parameter completion: Callback with the OCR result and optional error.
     public func ocr(completion: @escaping (EZOCRResult?, Error?) -> ()) {
-        guard queryModel.ocrImage != nil else {
-            let error = QueryError.error(type: .parameter, message: "ocr image cannot be nil")
-            completion(nil, error)
-            return
-        }
-
-        Task { [weak self] in
-            guard let self else {
-                completion(nil, nil)
-                return
-            }
-
-            do {
-                let result = try await ocrService.ocr(queryModel)
-                await MainActor.run {
-                    completion(result, nil)
-                }
-            } catch {
-                await MainActor.run {
-                    completion(nil, error)
-                }
-            }
-        }
+        performOCR(using: ocrService, completion: completion)
     }
 
     /// Checks if a system proxy is configured.
@@ -200,9 +231,103 @@ public final class DetectManager: NSObject {
         return (httpProxy == true) || (httpEnable == 1)
     }
 
+    // MARK: Internal
+
+    @nonobjc static var ocrServiceIDs: [String] {
+        configuredServiceIDs.filter { makeOCRService($0) != nil }.sorted()
+    }
+
+    @nonobjc var combinedOCRRequest: OCRTranslationRequest?
+
+    @nonobjc
+    func ocrAndDetectText(
+        using service: QueryService, progress: @escaping (String) -> (),
+        completion: @escaping (QueryModel, Error?) -> ()
+    ) {
+        cancelOCR()
+        let requestModel = queryModel
+        let requestImage = requestModel.ocrImage
+        let requestAction = requestModel.actionType
+        var requestInput = requestModel.inputText
+        var streamedText = ""
+        var lastProgressTime = Date.distantPast
+        let requestLanguage = requestModel.queryFromLanguage
+        let requestID = UUID()
+        latestOCRRequestID = requestID
+        ocrTask = performOCR(using: service, onDelta: { [weak self] delta in
+            guard let self, latestOCRRequestID == requestID,
+                  queryModel === requestModel, requestModel.ocrImage === requestImage,
+                  requestModel.actionType == requestAction,
+                  requestModel.inputText == requestInput,
+                  requestModel.queryFromLanguage == requestLanguage else { return }
+            streamedText += delta
+            guard !streamedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  Date().timeIntervalSince(lastProgressTime) >= 0.08 else { return }
+            lastProgressTime = Date()
+            requestInput = streamedText
+            requestModel.inputText = streamedText
+            progress(streamedText)
+        }) { [weak self] ocrResult, error in
+            guard let self else {
+                return
+            }
+
+            guard latestOCRRequestID == requestID else { return }
+            ocrTask = nil
+            latestOCRRequestID = nil
+
+            // A superseded OCR request must not replace a newer screenshot preview.
+            guard queryModel === requestModel,
+                  requestModel.ocrImage === requestImage, requestModel.actionType == requestAction,
+                  requestModel.inputText == requestInput else { return }
+
+            // Another window can change the shared language without starting a new request here.
+            guard requestModel.queryFromLanguage == requestLanguage else {
+                completion(requestModel, CocoaError(.userCancelled))
+                return
+            }
+
+            if error is CancellationError {
+                completion(requestModel, CocoaError(.userCancelled))
+                return
+            }
+
+            guard let ocrResult else {
+                updateScreenshotPreview(
+                    queryModel, image: requestImage, isSnip: requestAction == .ocrQuery, text: "", raw: nil
+                )
+                completion(queryModel, error)
+                return
+            }
+
+            queryModel.inputText = ocrResult.mergedText
+            let ocrLanguage = ocrResult.from
+            if ocrLanguage != .auto {
+                queryModel.detectedLanguage = ocrLanguage
+                if service is StreamService {
+                    queryModel.needDetectLanguage = false
+                }
+            }
+            updateScreenshotPreview(
+                queryModel, image: requestImage, isSnip: requestAction == .ocrQuery,
+                text: ocrResult.mergedText, raw: ocrResult.raw
+            )
+
+            completion(queryModel, error)
+        }
+    }
+
     // MARK: Private
 
+    private static var configuredServiceIDs: Set<String> {
+        let storage = LocalStorage.shared()
+        return Set([EZWindowType.fixed, .main, .mini].flatMap { storage.allServiceTypes($0) })
+    }
+
     // MARK: - Private Properties
+
+    private var latestOCRRequestID: UUID?
+    private var ocrTask: Task<(), Never>?
 
     private var allowsDetachedDetection = false
 
@@ -213,6 +338,72 @@ public final class DetectManager: NSObject {
     private lazy var baiduService: BaiduService = .init()
 
     private lazy var youdaoService: YoudaoService = .init()
+
+    /// Sends a finished snip-translation OCR result to the on-screen preview of the same image.
+    /// Image-model OCR returns text without line observations, so the preview cannot place translations.
+    private func updateScreenshotPreview(
+        _ model: QueryModel, image: NSImage?, isSnip: Bool, text: String, raw: Any?
+    ) {
+        guard isSnip, let image else { return }
+        let lines = raw as? [EZRecognizedTextObservation] ?? []
+        let source = model.queryFromLanguage
+        let target = model.queryTargetLanguage
+        Task { @MainActor in
+            ScreenshotPreview.receive(image, lines: lines, text: text, source: source, target: target)
+        }
+    }
+
+    private static func makeOCRService(_ identifier: String) -> QueryService? {
+        guard identifier != ServiceType.apple.rawValue,
+              let service = QueryServiceFactory.shared.service(withTypeId: identifier),
+              service.supportsOCR() else { return nil }
+        return service
+    }
+
+    private static func selectedOCRService(_ identifier: String) -> QueryService? {
+        guard identifier != ServiceType.apple.rawValue, configuredServiceIDs.contains(identifier) else { return nil }
+        return makeOCRService(identifier)
+    }
+
+    @discardableResult
+    private func performOCR(
+        using service: QueryService, onDelta: @escaping (String) -> () = { _ in },
+        completion: @escaping (EZOCRResult?, Error?) -> ()
+    )
+        -> Task<(), Never>? {
+        guard let image = queryModel.ocrImage else {
+            let error = QueryError.error(type: .parameter, message: "ocr image cannot be nil")
+            completion(nil, error)
+            return nil
+        }
+
+        let sourceLanguage = queryModel.queryFromLanguage
+        let targetLanguage = queryModel.queryTargetLanguage
+        return Task {
+            let (deltas, continuation) = AsyncStream<String>.makeStream()
+            // Consume on the main actor and drain before completion, preserving provider order.
+            let progressTask = Task { @MainActor in
+                for await delta in deltas { onDelta(delta) }
+            }
+            do {
+                let result = try await service.ocr(image, from: sourceLanguage, to: targetLanguage, onDelta: {
+                    continuation.yield($0)
+                })
+                continuation.finish()
+                await progressTask.value
+                try Task.checkCancellation()
+                await MainActor.run {
+                    completion(result, nil)
+                }
+            } catch {
+                continuation.finish()
+                await progressTask.value
+                await MainActor.run {
+                    completion(nil, error)
+                }
+            }
+        }
+    }
 
     // MARK: - Private Methods
 

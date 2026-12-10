@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import Defaults
 import Foundation
 import SwiftUI
 
@@ -22,12 +23,10 @@ class Screenshot: NSObject {
     @objc private(set) var capturedFrame: CGRect = .zero
     @objc private(set) var capturedVisibleFrame: CGRect = .zero
 
-    @objc public var shouldRestorePreviousApp = false
-
     @MainActor @objc
-    public func startCapture(completion: @escaping (NSImage?) -> ()) {
+    public func startCapture(completion: @escaping (NSImage?, NSScreen?, CGPoint) -> ()) {
         if isTakingScreenshot {
-            completion(nil)
+            completion(nil, nil, .zero)
             return
         }
 
@@ -44,12 +43,13 @@ class Screenshot: NSObject {
             } else {
                 showScreenCapturePermissionAlert()
             }
-            completion(nil)
+            completion(nil, nil, .zero)
             return
         }
 
         ScreenshotPreview.hideForCapture()
         isTakingScreenshot = true
+        captureSessionID = UUID()
         pushCrosshairCursor()
         setupEventMonitor()
         showOverlayWindow(completion: completion)
@@ -61,35 +61,16 @@ class Screenshot: NSObject {
     var overlayViewStates: [NSScreen: ScreenshotState] = [:]
 
     var eventMonitor: Any?
+    let keyboardEventTap = ScreenshotKeyboardEventTap()
+    var isKeyboardAvailable = true
+    private(set) var captureSessionID: UUID?
 
     /// Work item for the delayed screenshot capture after pressing 'D' for preview.
     var previewScreenshotWorkItem: DispatchWorkItem?
 
-    /// Finish screenshot capture and call the completion handler
     @objc
     func finishCapture(_ image: NSImage?) {
-        // Cancel any pending preview screenshot task first
-        cancelPreviewScreenshotTimer()
-
-        isTakingScreenshot = false
-        popCrosshairCursor()
-
-        // Restore focus to previous application only if shouldRestorePreviousApp is true
-        if shouldRestorePreviousApp, let previousApp = previousActiveApp {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                previousApp.activate()
-            }
-        }
-
-        previousActiveApp = nil
-
-        // Call the original completion handler
-        captureCompletionHandler?(image)
-        captureCompletionHandler = nil
-
-        hideAllOverlayWindows()
-        removeEventMonitor()
-        tearDownOverlayStates()
+        finishCapture(image, screen: nil, anchor: .zero)
     }
 
     /// Cancels the scheduled preview screenshot task, if any.
@@ -102,8 +83,14 @@ class Screenshot: NSObject {
     /// - Parameters:
     ///   - screen: The screen to capture from.
     ///   - rect: The rectangle area to capture within the screen coordinates.
-    func performScreenshot(screen: NSScreen, rect: CGRect) {
+    ///   - dragEnd: The screen-local endpoint, or nil when reusing the previous rectangle.
+    func performScreenshot(screen: NSScreen, rect: CGRect, dragEnd: CGPoint? = nil) {
+        guard let sessionID = captureSessionID else { return }
         NSLog("Performing screenshot, screen frame: \(screen.frame), rect: \(rect)")
+
+        // Convert the selection endpoint from overlay coordinates to AppKit screen coordinates.
+        let localAnchor = dragEnd ?? CGPoint(x: rect.maxX, y: rect.maxY)
+        let anchor = CGPoint(x: screen.frame.minX + localAnchor.x, y: screen.frame.maxY - localAnchor.y)
 
         // Reset the state for the specific screen to hide selection UI etc.
         overlayViewStates[screen]?.reset()
@@ -114,6 +101,7 @@ class Screenshot: NSObject {
 
         // Async dispatch to allow UI updates (state reset) before capturing
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            guard self.captureSessionID == sessionID else { return }
             let image = screen.takeScreenshot(rect: rect)
             // Selection coordinates use a top-left origin within the captured display.
             self.capturedFrame = CGRect(x: screen.frame.minX + rect.minX,
@@ -121,19 +109,38 @@ class Screenshot: NSObject {
                                         width: rect.width, height: rect.height)
             self.capturedVisibleFrame = screen.visibleFrame
             // Finish the capture process with the result
-            self.finishCapture(image)
+            self.finishCapture(image, screen: screen, anchor: anchor)
         }
     }
 
     // MARK: Private
 
     /// The completion handler passed from startCapture.
-    private var captureCompletionHandler: ((NSImage?) -> ())?
-
-    private var previousActiveApp: NSRunningApplication?
+    private var captureCompletionHandler: ((NSImage?, NSScreen?, CGPoint) -> ())?
 
     /// Tracks whether the crosshair cursor is currently pushed onto the cursor stack.
     private var hasPushedCrosshairCursor = false
+
+    private func finishCapture(_ image: NSImage?, screen: NSScreen?, anchor: CGPoint) {
+        guard isTakingScreenshot else { return }
+        cancelPreviewScreenshotTimer()
+        captureSessionID = nil
+        isTakingScreenshot = false
+        popCrosshairCursor()
+
+        let completion = captureCompletionHandler
+        captureCompletionHandler = nil
+        hideAllOverlayWindows()
+        removeEventMonitor()
+        overlayViewStates.removeAll()
+
+        if Defaults[.localAutoSave], let image {
+            image.write(to: AppPathManager.current.snipImageFileURL, using: .png)
+        }
+
+        // Result windows may activate the app; no old capture cleanup runs after them.
+        completion?(image, screen, anchor)
+    }
 
     /// Applies the crosshair cursor immediately.
     private func updateCrosshairCursor() {
@@ -154,45 +161,22 @@ class Screenshot: NSObject {
         hasPushedCrosshairCursor = false
     }
 
-    private func showOverlayWindow(completion: @escaping (NSImage?) -> ()) {
+    private func showOverlayWindow(completion: @escaping (NSImage?, NSScreen?, CGPoint) -> ()) {
         // Store the completion handler
         captureCompletionHandler = completion
 
-        // Save the currently active application
-        previousActiveApp = NSWorkspace.shared.frontmostApplication
-
-        tearDownOverlayStates()
+        overlayViewStates.removeAll()
         hideAllOverlayWindows()
 
-        // Show overlay window on each screen
         for screen in NSScreen.screens {
             createOverlayWindow(for: screen)
         }
-
-        /*
-         Activate App after creating all screenshot windows, avoid losing focus application.
-
-         Activate the application to ensure it receives key events.
-         Local event monitors (`addLocalMonitorForEvents`) only capture events
-         dispatched to the *active* application. Without activating,
-         key down events (like ESC to cancel) might not be received
-         if another application was active when the screenshot started.
-         */
-        NSApplication.shared.activateApp()
-    }
-
-    /// Removes transient screenshot state and releases any local event monitors it owns.
-    private func tearDownOverlayStates() {
-        for state in overlayViewStates.values {
-            state.cleanup()
-        }
-        overlayViewStates.removeAll()
     }
 
     private func createOverlayWindow(for screen: NSScreen) {
         let window = ScreenshotOverlayWindow(
             contentRect: screen.frame,
-            styleMask: [.borderless],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
@@ -201,17 +185,25 @@ class Screenshot: NSObject {
         window.acceptsMouseMovedEvents = true
         window.backgroundColor = .clear
         window.isOpaque = false
-        window.makeKeyAndOrderFront(nil)
+        // Keep the full-screen snapshot stationary when the panel appears or disappears.
+        window.animationBehavior = .none
+        window.hidesOnDeactivate = false
+        window.becomesKeyOnlyIfNeeded = true
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         let state = ScreenshotState(screen: screen)
+        state.isKeyboardAvailable = isKeyboardAvailable
         let contentView = ScreenshotOverlayView(state: state)
-        window.contentView = ScreenshotOverlayHostingView(rootView: contentView)
+        let hostingView = ScreenshotOverlayHostingView(rootView: contentView)
+        hostingView.onMouseMoved = { [weak state] in state?.handleMouseMoved() }
+        window.contentView = hostingView
         if let contentView = window.contentView {
             window.invalidateCursorRects(for: contentView)
         }
 
         overlayWindows[screen] = window
         overlayViewStates[screen] = state
+        window.orderFrontRegardless()
     }
 
     private func hideAllOverlayWindows() {
@@ -224,13 +216,13 @@ class Screenshot: NSObject {
 
 // MARK: - ScreenshotOverlayWindow
 
-/// A borderless overlay window that can become key and main for cursor updates.
-final class ScreenshotOverlayWindow: NSWindow {
+/// Receives screenshot mouse input while preserving the frontmost application.
+final class ScreenshotOverlayWindow: NSPanel {
     override var canBecomeKey: Bool {
-        true
+        false
     }
 
     override var canBecomeMain: Bool {
-        true
+        false
     }
 }

@@ -3,6 +3,7 @@
 import AppKit
 import Combine
 import Defaults
+import SFSafeSymbols
 import SwiftUI
 import Translation
 
@@ -159,7 +160,7 @@ final class ScreenshotPreview: NSObject, ObservableObject {
         preview.selectedID = nil
         preview.serviceTitle = NSLocalizedString("capture.translate", comment: "")
         guard !lines.isEmpty else {
-            preview.status = NSLocalizedString("preview_empty", comment: "")
+            preview.status = NSLocalizedString(text.isEmpty ? "preview_empty" : "capture.no.positions", comment: "")
             return
         }
         guard source != .auto, target != .auto else {
@@ -266,13 +267,13 @@ private final class ScreenshotControls: NSVisualEffectView {
         row.spacing = 4
 
         let copy = PreviewButton()
-        configure(copy, symbol: "doc.on.doc", label: "preview_copy", action: #selector(copyImage(_:)))
+        configure(copy, symbol: .docOnDoc, label: "preview_copy", action: #selector(copyImage(_:)))
         copy.title = NSLocalizedString("personal.capture.copy", comment: "")
         copy.imagePosition = .imageLeading
-        configure(folder, symbol: "folder", label: "preview_folder", action: #selector(reveal))
+        configure(folder, symbol: .folder, label: "preview_folder", action: #selector(reveal))
         folder.isHidden = !Defaults[.captureArchive]
         let toggle = PreviewButton()
-        configure(toggle, symbol: "character.bubble", label: "preview_overlay", action: #selector(toggleTranslation(_:)))
+        configure(toggle, symbol: .characterBubble, label: "preview_overlay", action: #selector(toggleTranslation(_:)))
         toggle.setButtonType(.toggle)
         toggle.title = NSLocalizedString("personal.capture.translation", comment: "")
         toggle.imagePosition = .imageLeading
@@ -283,7 +284,7 @@ private final class ScreenshotControls: NSVisualEffectView {
         divider.widthAnchor.constraint(equalToConstant: 1).isActive = true
         divider.heightAnchor.constraint(equalToConstant: 16).isActive = true
         let close = PreviewButton()
-        configure(close, symbol: "xmark", label: "personal.capture.close", action: #selector(dismiss))
+        configure(close, symbol: .xmark, label: "personal.capture.close", action: #selector(dismiss))
         for view in [copy, folder] { row.addArrangedSubview(view) }
         if Defaults[.captureExtractionEngine] != "default" {
             let button = XiaomiScreenshotOCRButton(image: preview.image) { [weak preview] message in
@@ -293,13 +294,13 @@ private final class ScreenshotControls: NSVisualEffectView {
             row.addArrangedSubview(button)
         } else {
             let button = PreviewButton()
-            configure(button, symbol: "text.viewfinder", label: "capture.copy.text", action: #selector(copyRecognizedText))
+            configure(button, symbol: .textViewfinder, label: "capture.copy.text", action: #selector(copyRecognizedText))
             preview.$recognizedText.sink { [weak button] in button?.isEnabled = !$0.isEmpty }.store(in: &observations)
             row.addArrangedSubview(button)
         }
         for view in [divider, toggle] { row.addArrangedSubview(view) }
         let selector = PreviewButton()
-        configure(selector, symbol: "chevron.down", label: "capture.choose.service", action: #selector(showServices(_:)))
+        configure(selector, symbol: .chevronDown, label: "capture.choose.service", action: #selector(showServices(_:)))
         selector.imagePosition = .imageTrailing
         row.addArrangedSubview(selector)
         preview.$serviceTitle.sink { [weak self, weak selector] title in
@@ -344,14 +345,14 @@ private final class ScreenshotControls: NSVisualEffectView {
                             height: status.isHidden ? 36 : 54))
     }
 
-    private func configure(_ button: NSButton, symbol: String, label: String, action: Selector) {
+    private func configure(_ button: NSButton, symbol: SFSymbol, label: String, action: Selector) {
         let name = NSLocalizedString(label, comment: "")
         button.title = ""
         button.bezelStyle = .accessoryBarAction
         button.isBordered = true
         button.showsBorderOnlyWhileMouseInside = true
         button.font = .systemFont(ofSize: 12, weight: .medium)
-        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        button.image = NSImage(systemSymbol: symbol)
         button.imagePosition = .imageOnly
         button.toolTip = name
         button.setAccessibilityLabel(name)

@@ -1,4 +1,5 @@
 import Defaults
+import SFSafeSymbols
 import SwiftUI
 
 extension Defaults.Keys {
@@ -32,7 +33,7 @@ struct ScreenshotTab: View {
                 Toggle("personal.capture.translated", isOn: $translated)
                     .disabled(!preview)
             } header: {
-                Label("personal.capture.display", systemImage: "viewfinder")
+                Label("personal.capture.display", systemSymbol: .viewfinder)
             }
             Section {
                 Picker("capture.translation.engine", selection: $translationService) {
@@ -69,7 +70,7 @@ struct ScreenshotTab: View {
                 }
                 .disabled(!archive)
             } header: {
-                Label("personal.capture.archive", systemImage: "folder")
+                Label("personal.capture.archive", systemSymbol: .folder)
             } footer: {
                 Text("personal.capture.footer")
             }

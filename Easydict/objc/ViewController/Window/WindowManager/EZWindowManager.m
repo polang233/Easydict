@@ -118,11 +118,10 @@ static EZWindowManager *_instance;
 
         safePoint = [self getSafePointForPopButtonWindow:safePoint];
 
-        [self.popButtonWindow setFrameOrigin:safePoint];
-
-        [self.popButtonWindow orderFrontRegardless];
         // Set a high level to make sure it's always on top of other windows, such as PopClip.
         self.popButtonWindow.level = kCGScreenSaverWindowLevel;
+        [self.popButtonWindow setFrameOrigin:safePoint];
+        [self.popButtonWindow orderFrontRegardless];
     }];
 
     [self updatePopButtonQueryAction];
@@ -140,7 +139,7 @@ static EZWindowManager *_instance;
 
     [self.eventMonitor setDismissPopButtonBlock:^{
         mm_strongify(self);
-        [self.popButtonWindow close];
+        [self.popButtonWindow orderOut:nil];
     }];
 
     [self.eventMonitor setDismissAllNotPinndFloatingWindowBlock:^{
@@ -192,9 +191,9 @@ static EZWindowManager *_instance;
 }
 
 - (void)popButtonWindowClicked {
-    // Close pop button window first, and show floating window.
+    // Hide pop button window first, and show floating window.
     [self.eventMonitor consumePopButtonActivation];
-    [self.popButtonWindow close];
+    [self.popButtonWindow orderOut:nil];
     
     EZWindowType windowType = MyConfiguration.shared.mouseSelectTranslateWindowType;
     self.actionType = EZActionTypeAutoSelectQuery;
@@ -273,7 +272,9 @@ static EZWindowManager *_instance;
 /// Show floating window with OCR image, auto query or not.
 - (void)showFloatingWindowWithOCRImage:(NSImage *)image
                              autoQuery:(BOOL)autoQuery
-                            actionType:(EZActionType)actionType {
+                            actionType:(EZActionType)actionType
+                         captureScreen:(nullable NSScreen *)captureScreen
+                           capturePoint:(CGPoint)capturePoint {
     if (!image) {
         MMLogWarn(@"Image is nil, cannot show OCR window");
         return;
@@ -283,13 +284,38 @@ static EZWindowManager *_instance;
 
     EZWindowType windowType = MyConfiguration.shared.shortcutSelectTranslateWindowType;
     EZBaseQueryWindow *window = [self windowWithType:windowType];
+    NSScreen *targetScreen = [self usesMousePositionForWindowType:windowType] && !window.isPin ? captureScreen : nil;
+
+    if (targetScreen) {
+        window.resultGrowthAnchor = nil;
+        [EZLayoutManager.shared updateScreen:targetScreen];
+        self.screenVisibleFrame = targetScreen.visibleFrame;
+    }
 
     // Reset window height first, avoid being affected by previous window height.
     [window.queryViewController resetTableView:^{
         self.actionType = actionType;
-        [self showFloatingWindowType:windowType queryText:nil];
+        self.selectedText = nil;
+        if (captureScreen && window.isPin && window.isVisible) {
+            [self orderFrontWindowAndFocusInputTextView:window];
+        } else if (targetScreen) {
+            self.windowType = windowType;
+            if (MyConfiguration.shared.pinWindowWhenDisplayed) {
+                window.pin = YES;
+            }
+            CGFloat top = MIN(capturePoint.y, NSMaxY(targetScreen.visibleFrame));
+            CGPoint origin = CGPointMake(capturePoint.x, top - window.height);
+            [self showFloatingWindow:window atPoint:origin allowsResultGrowthToMoveWindow:YES];
+        } else {
+            [self showFloatingWindowType:windowType queryText:nil];
+        }
         [window.queryViewController startOCRImage:image actionType:actionType autoQuery:autoQuery];
     }];
+}
+
+- (BOOL)usesMousePositionForWindowType:(EZWindowType)windowType {
+    return (windowType == EZWindowTypeFixed && MyConfiguration.shared.fixedWindowPosition == EZShowWindowPositionMouse) ||
+        (windowType == EZWindowTypeMini && MyConfiguration.shared.miniWindowPosition == EZShowWindowPositionMouse);
 }
 
 /// Show floating window.
@@ -328,6 +354,7 @@ static EZWindowManager *_instance;
                     actionType:(EZActionType)actionType
                        atPoint:(CGPoint)point
              completionHandler:(nullable void (^)(void))completionHandler {
+    BOOL isSelectionQuery = actionType == EZActionTypeShortcutQuery || actionType == EZActionTypeAutoSelectQuery;
     
     /**
      Clear query if text is nil and user don't want to keep the last result.
@@ -336,7 +363,6 @@ static EZWindowManager *_instance;
      */
     queryText = [[queryText ns_removeInvisibleChar] ns_trim];
     if (queryText.length == 0) {
-        BOOL isSelectionQuery = actionType == EZActionTypeShortcutQuery || actionType == EZActionTypeAutoSelectQuery;
         if (isSelectionQuery) {
             queryText = MyConfiguration.shared.keepPrevResultWhenEmpty ? nil : @"";
         }
@@ -349,7 +375,7 @@ static EZWindowManager *_instance;
     self.selectedText = queryText;
     self.actionType = actionType;
 
-    MMLogInfo(@"show floating windowType: %ld, queryText: %@, autoQuery: %d, actionType: %@, atPoint: %@", windowType, queryText.truncated, autoQuery, actionType, @(point));
+    MMLogInfo(@"show floating windowType: %ld, autoQuery: %d, actionType: %@, atPoint: %@", windowType, autoQuery, actionType, @(point));
 
     // Update isTextEditable value when using invoke query, such as open URL Scheme by PopClip.
     if (actionType == EZActionTypeInvokeQuery) {
@@ -362,6 +388,7 @@ static EZWindowManager *_instance;
     if (!window.pin) {
         window.pin = MyConfiguration.shared.pinWindowWhenDisplayed;
     }
+    window.resultGrowthAnchor = nil;
 
     EZBaseQueryViewController *queryViewController = window.queryViewController;
 
@@ -369,7 +396,7 @@ static EZWindowManager *_instance;
     if (!queryText) {
         // !!!: location is top-left point, so we need to change it to bottom-left point.
         CGPoint newPoint = CGPointMake(point.x, point.y - window.height);
-        [self showFloatingWindow:window atPoint:newPoint];
+        [self showFloatingWindow:window atPoint:newPoint allowsResultGrowthToMoveWindow:NO];
 
         if (completionHandler) {
             completionHandler();
@@ -381,9 +408,10 @@ static EZWindowManager *_instance;
     // Log selected text when querying.
     [self logSelectedTextEvent];
 
-    void (^updateQueryTextAndStartQueryBlock)(BOOL) = ^(BOOL needFocus) {
-        // Update input text and detect.
+    void (^updateQueryText)(void) = ^{
         [queryViewController updateQueryTextAndParagraphStyle:queryText actionType:self.actionType];
+    };
+    void (^startQueryBlock)(BOOL) = ^(BOOL needFocus) {
         [queryViewController detectQueryText:nil];
 
         if (needFocus) {
@@ -406,17 +434,29 @@ static EZWindowManager *_instance;
     };
 
     if (!window.isPin) {
+        BOOL isMousePositionedSelection = isSelectionQuery && queryText.length > 0 && [self usesMousePositionForWindowType:windowType];
+        NSScreen *targetScreen = isMousePositionedSelection ? [EZCoordinateUtils screenOfMousePosition] : nil;
         // Reset tableView and window height first, avoid being affected by previous window height.
         [queryViewController resetTableView:^{
-            // !!!: window height has changed, so we need to update location again.
+            if (targetScreen) {
+                [EZLayoutManager.shared updateScreen:targetScreen];
+                self.screenVisibleFrame = targetScreen.visibleFrame;
+                updateQueryText();
+            } else {
+                [queryViewController updateActionType:self.actionType];
+            }
+            // Convert the top-left placement using the actual height after resetting the results.
             CGPoint newPoint = CGPointMake(point.x, point.y - window.height);
-            [queryViewController updateActionType:self.actionType];
-            [self showFloatingWindow:window atPoint:newPoint];
-            updateQueryTextAndStartQueryBlock(NO);
+            [self showFloatingWindow:window atPoint:newPoint allowsResultGrowthToMoveWindow:isMousePositionedSelection];
+            if (!targetScreen) {
+                updateQueryText();
+            }
+            startQueryBlock(NO);
         }];
     } else {
         // If window is pinned, we don't need to reset tableView.
-        updateQueryTextAndStartQueryBlock(YES);
+        updateQueryText();
+        startQueryBlock(YES);
     }
 }
 
@@ -482,11 +522,16 @@ static EZWindowManager *_instance;
     [viewController detectQueryText:completion];
 }
 
-- (void)showFloatingWindow:(EZBaseQueryWindow *)window atPoint:(CGPoint)point {
+- (void)showFloatingWindow:(EZBaseQueryWindow *)window
+                   atPoint:(CGPoint)point
+allowsResultGrowthToMoveWindow:(BOOL)allowsResultGrowthToMoveWindow {
     //    MMLogInfo(@"show floating window: %@, %@", window, @(point));
 
-    // Close pop button window when showing floating window.
-    [EZPopButtonWindow.shared close];
+    // Hide pop button window when showing floating window.
+    if (self->_popButtonWindow.isVisible) {
+        [self.eventMonitor consumePopButtonActivation];
+        [self->_popButtonWindow orderOut:nil];
+    }
     
     [self saveFrontmostApplication];
 
@@ -501,6 +546,9 @@ static EZWindowManager *_instance;
                                                     moveToPoint:point
                                            inScreenVisibleFrame:self.screenVisibleFrame];
     [window setFrameOrigin:safeLocation];
+    if (allowsResultGrowthToMoveWindow && !window.isPin) {
+        window.resultGrowthAnchor = [NSValue valueWithPoint:[EZCoordinateUtils getFrameTopLeftPoint:window.frame]];
+    }
     window.level = EZFloatingWindowLevel;
 
     // FIXME: need to optimize. We have to remove main window temporarily, and `orderBack:` when closed floating window.
@@ -858,11 +906,15 @@ static EZWindowManager *_instance;
     // Close non-main floating window if not pinned. Fix https://github.com/tisfeng/Easydict/issues/126
     [self closeFloatingWindowIfNotPinnedOrMain];
 
-    [self captureWithRestorePreviousApp:NO completion:^(NSImage *_Nullable image) {
-        if (!image) return;
-        [ScreenshotPreview present:image frame:Screenshot.shared.capturedFrame visibleFrame:Screenshot.shared.capturedVisibleFrame];
-        BOOL autoQuery = [MyConfiguration.shared autoQueryOCRText];
-        [self showFloatingWindowWithOCRImage:image autoQuery:autoQuery actionType:EZActionTypeOCRQuery];
+    [self captureWithCompletion:^(NSImage *_Nullable image, NSScreen *_Nullable screen, CGPoint point) {
+        if (image) {
+            [ScreenshotPreview present:image
+                                 frame:Screenshot.shared.capturedFrame
+                          visibleFrame:Screenshot.shared.capturedVisibleFrame];
+        }
+        BOOL autoQuery = MyConfiguration.shared.autoQueryOCRText;
+        [self showFloatingWindowWithOCRImage:image autoQuery:autoQuery actionType:EZActionTypeOCRQuery
+                              captureScreen:screen capturePoint:point];
     }];
 }
 
@@ -870,7 +922,7 @@ static EZWindowManager *_instance;
 - (void)silentScreenshotOCR {
     MMLogInfo(@"Silent screenshot and OCR");
 
-    [self captureWithRestorePreviousApp:YES completion:^(NSImage *_Nullable image) {
+    [self captureWithCompletion:^(NSImage *_Nullable image, NSScreen *_Nullable screen, CGPoint point) {
         if (!image) {
             return;
         }
@@ -885,7 +937,7 @@ static EZWindowManager *_instance;
 - (void)screenshotOCR {
     MMLogInfo(@"Screenshot OCR");
 
-    [self captureWithRestorePreviousApp:YES completion:^(NSImage *_Nullable image) {
+    [self captureWithCompletion:^(NSImage *_Nullable image, NSScreen *_Nullable screen, CGPoint point) {
         if (!image) {
             MMLogWarn(@"Screenshot OCR skipped: captured image is nil");
             return;
@@ -910,7 +962,8 @@ static EZWindowManager *_instance;
     NSImage *image = pasteboard.image;
     if (image) {
         BOOL autoQuery = [MyConfiguration.shared autoQueryOCRText];
-        [self showFloatingWindowWithOCRImage:image autoQuery:autoQuery actionType:self.actionType];
+        [self showFloatingWindowWithOCRImage:image autoQuery:autoQuery actionType:EZActionTypePasteboardOCR
+                              captureScreen:nil capturePoint:CGPointZero];
         return;
     }
 
@@ -922,12 +975,10 @@ static EZWindowManager *_instance;
 }
 
 /**
- * Capture screenshot with options for app restoration
- * @param restorePreviousApp Whether to restore the previous application after capture
- * @param imageHandler Block to handle the captured image
+ * Capture without changing the frontmost application
+ * @param imageHandler Receives the captured image and its screen placement.
  */
-- (void)captureWithRestorePreviousApp:(BOOL)restorePreviousApp
-                           completion:(void (^)(NSImage *_Nullable image))imageHandler {
+- (void)captureWithCompletion:(void (^)(NSImage *_Nullable image, NSScreen *_Nullable screen, CGPoint point))imageHandler {
     MMLogInfo(@"Starting capture");
 
     [self saveFrontmostApplication];
@@ -937,26 +988,21 @@ static EZWindowManager *_instance;
         return;
     }
 
-    // Set whether to restore previous app
-    Screenshot.shared.shouldRestorePreviousApp = restorePreviousApp;
-
-    void (^captureCompletion)(NSImage *_Nullable) = ^(NSImage *_Nullable image) {
+    [Screenshot.shared startCaptureWithCompletion:^(NSImage *_Nullable image, NSScreen *_Nullable screen, CGPoint point) {
         if (!image) {
             MMLogWarn(@"Failed to capture screenshot");
             if (imageHandler) {
-                imageHandler(nil);
+                imageHandler(nil, nil, CGPointZero);
             }
             return;
         }
 
-        MMLogInfo(@"Screenshot captured: %@", image);
+        MMLogInfo(@"Screenshot captured");
 
         if (imageHandler) {
-            imageHandler(image);
+            imageHandler(image, screen, point);
         }
-    };
-
-    [Screenshot.shared startCaptureWithCompletion:captureCompletion];
+    }];
 }
 
 #pragma mark - Application Shortcut
