@@ -97,6 +97,24 @@ public class AppleService: QueryService {
         -> QueryResult {
         // Use macOS 15+ API to translate if available
         if #available(macOS 15.0, *), MyConfiguration.shared.enableAppleOfflineTranslation {
+            let from = Locale.Language(identifier: languageMapper.languageCode(for: sourceLanguage))
+            let to = Locale.Language(identifier: languageMapper.languageCode(for: targetLanguage))
+            if from == to {
+                result.translatedResults = [text]
+                return result
+            }
+            let status = await LanguageAvailability().status(from: from, to: to)
+            try Task.checkCancellation()
+            guard status == .installed else {
+                let format = NSLocalizedString("apple.translation.pair_unavailable", comment: "")
+                throw QueryError(type: .api, message: String(format: format, sourceLanguage.localizedName, targetLanguage.localizedName))
+            }
+            if #available(macOS 26.0, *) {
+                let session = TranslationSession(installedSource: from, target: to)
+                let response = try await session.translate(text)
+                result.translatedResults = [response.targetText]
+                return result
+            }
             let service = await getTranslationService()
             if let service = service as? AppleTranslation {
                 let translatedText = try await service.translate(

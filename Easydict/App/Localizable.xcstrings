@@ -1038,6 +1038,23 @@
         }
       }
     },
+    "apple.translation.pair_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple offline translation is unavailable for %1$@ → %2$@. Check the source language or choose another service."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "苹果离线翻译当前无法使用「%1$@ → %2$@」。请检查源语言，或切换翻译服务。"
+          }
+        }
+      }
+    },
     "%lld" : {
       "shouldTranslate" : false
     },
