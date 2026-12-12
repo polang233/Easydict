@@ -150,7 +150,7 @@ final class QueryServiceFactory: NSObject {
         .init(.gitHubCopilot, GitHubCopilotService.self, "service.github_copilot.name", apiKeyRequirement: .agentCLI),
         .init(.gemini, GeminiService.self, "gemini_translate"),
         .init(.claude, ClaudeService.self, "claude_translate"),
-        .init(.lmStudio, LMStudioService.self, "LM Studio", apiKeyRequirement: .none),
+        .init(.lmStudio, LMStudioService.self, "LM Studio", apiKeyRequirement: .none, allowsMultipleInstances: true),
         .init(.ollama, OllamaService.self, "ollama_translate", apiKeyRequirement: .none),
         .init(.polishing, PolishingService.self, "polishing_service", apiKeyRequirement: .builtIn),
         .init(.summary, SummaryService.self, "summary_service", apiKeyRequirement: .builtIn),
@@ -173,7 +173,7 @@ final class QueryServiceFactory: NSObject {
     }
 
     private func title(for serviceType: ServiceType, uuid: String, fallbackKey: String) -> String {
-        if serviceType == .customOpenAI {
+        if [.customOpenAI, .lmStudio].contains(serviceType) {
             let nameKey = serivceConfigurationKey(
                 .name,
                 serviceType: serviceType,

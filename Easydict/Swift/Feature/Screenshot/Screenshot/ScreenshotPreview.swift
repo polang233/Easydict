@@ -33,7 +33,6 @@ final class ScreenshotPreview: NSObject, ObservableObject {
     }
 
     @objc static func hideForCapture() {
-        (controlPanel?.contentView as? ScreenshotControls)?.extractionButton?.cancel()
         controlPanel?.orderOut(nil)
         imagePanel?.orderOut(nil)
         current?.task?.cancel()
@@ -248,7 +247,6 @@ private final class PreviewButton: NSButton {
 private final class ScreenshotControls: NSVisualEffectView {
     let preview: ScreenshotPreview
     var resizePanel: ((CGSize) -> Void)?
-    private(set) var extractionButton: XiaomiScreenshotOCRButton?
     private var observations = Set<AnyCancellable>()
     private let row = NSStackView()
     private let folder = PreviewButton()
@@ -286,18 +284,10 @@ private final class ScreenshotControls: NSVisualEffectView {
         let close = PreviewButton()
         configure(close, symbol: .xmark, label: "personal.capture.close", action: #selector(dismiss))
         for view in [copy, folder] { row.addArrangedSubview(view) }
-        if Defaults[.captureExtractionEngine] != "default" {
-            let button = XiaomiScreenshotOCRButton(image: preview.image) { [weak preview] message in
-                preview?.extractionStatus = message
-            }
-            extractionButton = button
-            row.addArrangedSubview(button)
-        } else {
-            let button = PreviewButton()
-            configure(button, symbol: .textViewfinder, label: "capture.copy.text", action: #selector(copyRecognizedText))
-            preview.$recognizedText.sink { [weak button] in button?.isEnabled = !$0.isEmpty }.store(in: &observations)
-            row.addArrangedSubview(button)
-        }
+        let copyText = PreviewButton()
+        configure(copyText, symbol: .textViewfinder, label: "capture.copy.text", action: #selector(copyRecognizedText))
+        preview.$recognizedText.sink { [weak copyText] in copyText?.isEnabled = !$0.isEmpty }.store(in: &observations)
+        row.addArrangedSubview(copyText)
         for view in [divider, toggle] { row.addArrangedSubview(view) }
         let selector = PreviewButton()
         configure(selector, symbol: .chevronDown, label: "capture.choose.service", action: #selector(showServices(_:)))
