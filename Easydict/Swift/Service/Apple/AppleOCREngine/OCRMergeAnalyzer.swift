@@ -69,7 +69,7 @@ class OCRMergeAnalyzer {
         }
 
         // Default merge strategy.
-        print("    🔗 Default merge - join with space or not by language")
+        log("    🔗 Default merge - join with space or not by language")
         return .mergeStrategy(for: context.pair)
     }
 
@@ -82,7 +82,7 @@ class OCRMergeAnalyzer {
     /// 1. Same line join strategy
     private func sameLineJoinStrategy() -> OCRMergeStrategy? {
         if !context.isNewLine {
-            print("    🔗 Same line continuation - join with space")
+            log("    🔗 Same line continuation - join with space")
             return .joinWithSpace
         }
         return nil
@@ -96,7 +96,7 @@ class OCRMergeAnalyzer {
     /// 3. Font size change strategy
     private func bigFontSizeChangeStrategy() -> OCRMergeStrategy? {
         if context.hasBigDifferentFontSize {
-            print("    🔤 Font size change detected")
+            log("    🔤 Font size change detected")
             return .newParagraph
         }
         return nil
@@ -105,9 +105,9 @@ class OCRMergeAnalyzer {
     /// 4. Indentation strategy
     private func bigIndentationStrategy() -> OCRMergeStrategy? {
         if context.hasBigIndentation {
-            print("    📏 Big indentation detected")
+            log("    📏 Big indentation detected")
             if !context.isPreviousLongText {
-                print("    📏 Big indentation and previous line is not long text - new paragraph")
+                log("    📏 Big indentation and previous line is not long text - new paragraph")
                 return .newParagraph
             }
         }
@@ -134,7 +134,7 @@ class OCRMergeAnalyzer {
 
         if context.isPreviousLongText {
             if context.distanceXRatio > 0.45 {
-                print("    📄 Letter format detected - new paragraph")
+                log("    📄 Letter format detected - new paragraph")
                 return .newParagraph
             }
         }
@@ -147,13 +147,13 @@ class OCRMergeAnalyzer {
         let isPreviousLongText = context.isPreviousLongText
 
         if context.hasVeryBigLineSpacing {
-            print("    📏 Very big line spacing detected")
+            log("    📏 Very big line spacing detected")
             if !isPreviousLongText {
-                print("    📏 Previous line is not long text - new paragraph")
+                log("    📏 Previous line is not long text - new paragraph")
                 return .newParagraph
             }
             if context.previousTextHasEndPunctuation, !isFirstCharLowercase {
-                print(
+                log(
                     "    📏 Previous line ends with punctuation and current starts with uppercase - new paragraph"
                 )
                 return .newParagraph
@@ -163,14 +163,14 @@ class OCRMergeAnalyzer {
         if context.hasBigLineSpacing {
             let shouldJoin = isPreviousLongText && isFirstCharLowercase && !context.isCurrentList
             if shouldJoin {
-                print("    📄 Page continuation detected - join pair")
+                log("    📄 Page continuation detected - join pair")
                 return .mergeStrategy(for: context.pair)
             } else {
                 if context.isCurrentList, context.isFirstObservationList {
-                    print("    📋 List pattern continuation - line break")
+                    log("    📋 List pattern continuation - line break")
                     return .lineBreak
                 }
-                print("    📏 Big line spacing - new paragraph")
+                log("    📏 Big line spacing - new paragraph")
                 return .newParagraph
             }
         }
@@ -180,7 +180,7 @@ class OCRMergeAnalyzer {
     /// 7. Poetry strategy
     private func poetryStrategy() -> OCRMergeStrategy? {
         if context.isPoetry {
-            print("    🎭 Poetry detected - line break or new paragraph")
+            log("    🎭 Poetry detected - line break or new paragraph")
             let shouldStartNewParagraph = context.hasBigDifferentX || context.hasBigLineSpacing
             return lineBreakOrParagraph(shouldStartNewParagraph)
         }
@@ -190,50 +190,50 @@ class OCRMergeAnalyzer {
     /// 8. List strategy
     private func listStrategy() -> OCRMergeStrategy? {
         if context.isCurrentList {
-            print("    📋 List pattern detected")
+            log("    📋 List pattern detected")
 
             if context.isFirstObservationList {
                 if context.hasVeryBigLineSpacing {
-                    print("    📋 List pattern with high line spacing - new paragraph")
+                    log("    📋 List pattern with high line spacing - new paragraph")
                     return .newParagraph
                 }
                 if context.isEqualFirstLineX {
-                    print("    📋 List pattern with equal X")
+                    log("    📋 List pattern with equal X")
                     if context.hasPairIndentation {
-                        print("    📋 List pattern with equal X and indentation - new paragraph")
+                        log("    📋 List pattern with equal X and indentation - new paragraph")
                         return .newParagraph
                     }
                     if !context.hasBigLineSpacing {
-                        print("    📋 No big line spacing - line break")
+                        log("    📋 No big line spacing - line break")
                         return .lineBreak
                     }
                 } else {
-                    print("    📋 List pattern with different X - new paragraph")
+                    log("    📋 List pattern with different X - new paragraph")
                     return .newParagraph
                 }
             } else {
                 if context.hasPairIndentation, !context.isEqualFirstLineX {
-                    print("    📋 List pattern with indentation and different X - new paragraph")
+                    log("    📋 List pattern with indentation and different X - new paragraph")
                     return .newParagraph
                 }
 
                 if context.hasBigLineSpacing {
-                    print("    📋 List pattern with big line spacing - new paragraph")
+                    log("    📋 List pattern with big line spacing - new paragraph")
                     return .newParagraph
                 }
             }
 
             if !context.isEqualPairX, context.isFirstHasIndentation {
-                print(
+                log(
                     "    📋 List pattern with different X and first observation has indentation - new paragraph"
                 )
                 return .newParagraph
             }
             if context.isPrevHasIndentation, !context.isEqualFirstLineX {
-                print("    📋 List pattern with previous indentation - new paragraph")
+                log("    📋 List pattern with previous indentation - new paragraph")
                 return .newParagraph
             }
-            print("    📋 List pattern - line break")
+            log("    📋 List pattern - line break")
             return .lineBreak
         }
         return nil
@@ -246,7 +246,7 @@ class OCRMergeAnalyzer {
          不恨天涯行役苦，只恨西风，吹梦成今古。明日客程还几许，沾衣况是新寒雨。
          */
         if context.isEqualChinesePair {
-            print("    🔗 Equal Chinese pair - line break")
+            log("    🔗 Equal Chinese pair - line break")
             return .lineBreak
         }
 
@@ -257,7 +257,7 @@ class OCRMergeAnalyzer {
         if context.isClassicalChinese {
             if context.isPreviousLongText, context.previousTextHasEndPunctuation,
                !context.isPrevHasIndentation, context.isEqualPairX {
-                print("    🎭 Classical Chinese long text with end punctuation - line break")
+                log("    🎭 Classical Chinese long text with end punctuation - line break")
                 return .lineBreak
             }
         }
@@ -267,27 +267,27 @@ class OCRMergeAnalyzer {
     /// 10. Different X handling
     private func differentXStrategy() -> OCRMergeStrategy? {
         if !context.isEqualPairX {
-            print("    🔗 Different X detected")
+            log("    🔗 Different X detected")
             if !context.isPreviousLongText {
-                print("    🔗 Different X and previous line is not long text - new paragraph")
+                log("    🔗 Different X and previous line is not long text - new paragraph")
                 return .newParagraph
             }
 
             if !context.isPrevAbsoluteLongText {
-                print("    🔗 Previous line is NOT absolute long text")
+                log("    🔗 Previous line is NOT absolute long text")
                 if context.isPrevHasIndentation {
-                    print("    🔗 Different X and previous line has indentation - new paragraph")
+                    log("    🔗 Different X and previous line has indentation - new paragraph")
                     return .newParagraph
                 }
                 if context.isPreviousList {
-                    print("    🔗 Different X and previous line is a list - new paragraph")
+                    log("    🔗 Different X and previous line is a list - new paragraph")
                     return .newParagraph
                 }
                 if context.hasBigIndentation {
-                    print("    🔗 Different X and has big indentation - new paragraph")
+                    log("    🔗 Different X and has big indentation - new paragraph")
                     return .newParagraph
                 }
-                print("    🔗 Different X and previous line is not absolute long text - line break")
+                log("    🔗 Different X and previous line is not absolute long text - line break")
                 return .lineBreak
             } else {
                 // Different X, and previous line is absolute long text
@@ -316,7 +316,7 @@ class OCRMergeAnalyzer {
                         && context.hasPairIndentation
 
                 if shouldJoin {
-                    print("🔗 Center X is equal, and has no different font size - join pair")
+                    log("🔗 Center X is equal, and has no different font size - join pair")
                     return .mergeStrategy(for: context.pair)
                 }
 
@@ -339,7 +339,7 @@ class OCRMergeAnalyzer {
                  */
 
                 if context.hasPairIndentation, !context.isPreviousList {
-                    print(
+                    log(
                         "🔗 Has pair indentation, previous line is absolute long and NOT list - new paragraph"
                     )
                     return .newParagraph
@@ -361,13 +361,13 @@ class OCRMergeAnalyzer {
                  */
 
                 if context.hasIndentation, context.isPrevHasIndentation, !context.hasPairIndentation {
-                    print(
+                    log(
                         "🔗 Different X, previous and current line both have indentation - new paragraph"
                     )
                     return .newParagraph
                 }
 
-                print("    🔗 Different X and previous line is absolute long text - join pair")
+                log("    🔗 Different X and previous line is absolute long text - join pair")
                 return .mergeStrategy(for: context.pair)
             }
         }
@@ -377,7 +377,7 @@ class OCRMergeAnalyzer {
     /// 11. Same X handling
     private func sameXStrategy() -> OCRMergeStrategy? {
         if context.isEqualPairX {
-            print("    🔗 Same X detected")
+            log("    🔗 Same X detected")
 
             /**
              Special case: Check if need new paragraph when previous is a list.
@@ -390,7 +390,7 @@ class OCRMergeAnalyzer {
              */
             if context.isPreviousList {
                 if context.mayBeNewParagraph, !context.isFirstCharLowercase {
-                    print(
+                    log(
                         "  📋 Previous is list and may be new paragraph, and current is not lowercase - new paragraph"
                     )
                     return .newParagraph
@@ -398,14 +398,14 @@ class OCRMergeAnalyzer {
             }
 
             if !context.isPreviousLongText {
-                print("    🔗 Previous line is not long text - line break or new paragraph")
+                log("    🔗 Previous line is not long text - line break or new paragraph")
                 return lineBreakOrParagraph(context.mayBeNewParagraph)
             } else {
                 let shouldLineBreak =
                     context.previous == context.firstObservation && !context.isPrevHasIndentation
                         && !context.isPrevAbsoluteLongText
                 if shouldLineBreak {
-                    print(
+                    log(
                         "    🔗 Previous is first observation and short - line break or new paragraph"
                     )
                     return lineBreakOrParagraph(context.mayBeNewParagraph)
@@ -413,7 +413,7 @@ class OCRMergeAnalyzer {
 
                 // Handle too short lines
                 if context.isShortLine, context.isPreviousShortLine {
-                    print("    🎭 Short line pattern - line break")
+                    log("    🎭 Short line pattern - line break")
                     return .lineBreak
                 }
             }
@@ -424,7 +424,7 @@ class OCRMergeAnalyzer {
     /// 12. Big line spacing & font size change together
     private func bigLineSpacingAndFontSizeStrategy() -> OCRMergeStrategy? {
         if context.hasBigLineSpacingRelaxed, context.hasDifferentFontSizeRelaxed {
-            print("    📏 Big line spacing and different font size - new paragraph")
+            log("    📏 Big line spacing and different font size - new paragraph")
             return .newParagraph
         }
         return nil

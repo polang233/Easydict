@@ -154,19 +154,521 @@
         }
       }
     },
+    "capture.paddle.formula": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Formula as LaTeX"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 LaTeX 公式"
+          }
+        }
+      }
+    },
+    "capture.paddle.relocate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognize and Translate in Place with PaddleOCR"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 PaddleOCR 重新定位并翻译"
+          }
+        }
+      }
+    },
+    "capture.paddle.restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Original Recognition"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复原识别结果"
+          }
+        }
+      }
+    },
+    "capture.paddle.no_positions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete text positions. The original preview was kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字坐标不完整，已保留原预览。"
+          }
+        }
+      }
+    },
+    "capture.paddle.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Extract for text, Markdown tables, LaTeX or line positions. PaddleOCR runs on demand. Repositioning uses your current translator."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在浮层点“提取”，可复制正文、Markdown 表格或 LaTeX 公式。按需加载 PaddleOCR，重新定位时沿用当前翻译服务。"
+          }
+        }
+      }
+    },
+    "capture.extract.engine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On-demand extraction"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按需提取"
+          }
+        }
+      }
+    },
+    "capture.extract.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
+    "capture.extract.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh to list local LM Studio models. A model runs only when you use Extract."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点刷新列出本机 LM Studio 模型。仅在点击“提取”时加载模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按重新整理列出本機 LM Studio 模型。僅在點選「擷取」時載入模型。"
+          }
+        }
+      }
+    },
+    "capture.extract.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No vision models found in LM Studio."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LM Studio 中没有可用的视觉模型。"
+          }
+        }
+      }
+    },
+    "capture.extract.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the local LM Studio server and reopen this tab to refresh the model list."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请启动本机 LM Studio 服务，再重新打开此页刷新模型列表。"
+          }
+        }
+      }
+    },
+    "capture.extract.menu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提取"
+          }
+        }
+      }
+    },
+    "capture.extract.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract and Copy Text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提取并复制正文"
+          }
+        }
+      }
+    },
+    "capture.extract.table": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Markdown Table"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 Markdown 表格"
+          }
+        }
+      }
+    },
+    "capture.extract.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracting with LM Studio…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在用 LM Studio 提取…"
+          }
+        }
+      }
+    },
+    "capture.extract.invalid_table": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Markdown table recognized."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未识别到 Markdown 表格。"
+          }
+        }
+      }
+    },
+    "capture.extract.local_only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a loopback LM Studio endpoint for local extraction."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请为 LM Studio 设置本机回环地址后再提取。"
+          }
+        }
+      }
+    },
+    "capture.extract.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the LM Studio server and selected vision model."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查 LM Studio 服务和所选视觉模型。"
+          }
+        }
+      }
+    },
+    "capture.extract.incomplete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete extraction. Try a smaller selection."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提取结果不完整，请缩小选区后重试。"
+          }
+        }
+      }
+    },
     "capture.ocr.detail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Same as the OCR service in Advanced. Image models such as an LM Studio vision model return text without positions, so translations are not drawn on the screenshot."
+            "value": "Apple OCR provides line and word positions for in-place translation. Choose LM Studio to select a local vision model. PaddleOCR-VL also supports line positions."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "与“高级”里的 OCR 服务是同一项设置。LM Studio 视觉模型等图像模型只返回文字、不含位置，译文不会画在截图上。"
+            "value": "Apple OCR 提供行框和词框，可原位显示译文。选择 LM Studio 后可指定本机视觉模型，PaddleOCR-VL 也支持按行定位。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple OCR 提供行框和詞框，可在原處顯示譯文。選擇 LM Studio 後可指定本機視覺模型，PaddleOCR-VL 也支援按行定位。"
+          }
+        }
+      }
+    },
+    "capture.ocr.model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR 模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR 模型"
+          }
+        }
+      }
+    },
+    "capture.ocr.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a vision model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择视觉模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇視覺模型"
+          }
+        }
+      }
+    },
+    "capture.ocr.refresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh local vision models"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新本机视觉模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理本機視覺模型"
+          }
+        }
+      }
+    },
+    "capture.ocr.studio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only models that support images are listed. The OCR model is independent of translation and on-demand extraction."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅列出支持图片的本机模型。OCR 模型与翻译、按需提取分别设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅列出支援圖片的本機模型。OCR 模型與翻譯、按需擷取分開設定。"
+          }
+        }
+      }
+    },
+    "capture.ocr.paddle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaddleOCR-VL returns line positions for in-place translation. Clipboard images and silent OCR use text mode. This setting does not change the translator."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaddleOCR-VL 提供行框，可原位显示译文。剪贴板图片和静默 OCR 只提取文字。此选项不改变翻译模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaddleOCR-VL 提供行框，可在原處顯示譯文。剪貼簿圖片和靜默 OCR 只擷取文字。此選項不會變更翻譯模型。"
+          }
+        }
+      }
+    },
+    "capture.ocr.text_only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This model returns text only. For in-place translation, choose Apple OCR or PaddleOCR-VL."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此模型目前只返回文字。如需原位翻译，请选 Apple OCR 或 PaddleOCR-VL。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此模型目前只傳回文字。如需在原處翻譯，請選 Apple OCR 或 PaddleOCR-VL。"
+          }
+        }
+      }
+    },
+    "capture.ocr.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the local LM Studio server and refresh the list."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请启动本机 LM Studio 服务，再点刷新。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請啟動本機 LM Studio 服務，再重新整理。"
+          }
+        }
+      }
+    },
+    "capture.ocr.missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an installed vision model in the OCR settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 OCR 设置中选择本机可用的视觉模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在 OCR 設定中選擇本機可用的視覺模型。"
           }
         }
       }
@@ -177,13 +679,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This OCR service doesn't report text positions, so translations can't be shown on the screenshot."
+            "value": "No line positions. Copy the text or open the query window for a full translation."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前 OCR 服务不提供文字位置，无法在截图上原位显示译文。"
+            "value": "没有可用的行坐标。可复制文字或在查询窗口查看整段翻译。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有可用的行座標。可複製文字或在查詢視窗查看整段翻譯。"
           }
         }
       }
@@ -245,13 +753,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show translation by default"
+            "value": "Translate in place automatically"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "默认显示原位译文"
+            "value": "自动显示原位译文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動顯示原位譯文"
           }
         }
       }
@@ -409,6 +923,236 @@
         }
       }
     },
+    "capture.display.mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show after capture"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截图后显示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截圖後顯示"
+          }
+        }
+      }
+    },
+    "capture.display.overlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In-place overlay only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅原位浮层"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅原位浮層"
+          }
+        }
+      }
+    },
+    "capture.display.window": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Query window only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅查询窗口"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅查詢視窗"
+          }
+        }
+      }
+    },
+    "capture.display.both": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overlay and query window"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮层和查询窗口"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮層和查詢視窗"
+          }
+        }
+      }
+    },
+    "capture.display.overlay.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the query window for the full text. When automatic queries are off, click Translate to begin."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点浮层的窗口按钮可翻译整段。关闭自动查询时，点“译文”开始翻译。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按浮層的視窗按鈕可翻譯整段。關閉自動查詢時，按「譯文」開始翻譯。"
+          }
+        }
+      }
+    },
+    "capture.display.window.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the translation services enabled for the query window."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按查询窗口的服务设置翻译整段文字。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依查詢視窗的服務設定翻譯整段文字。"
+          }
+        }
+      }
+    },
+    "capture.display.both.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both views share OCR. Translating the full text and individual blocks separately uses more energy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两处共用识别结果。整段和分块分别翻译，耗电较多。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兩處共用辨識結果。整段和分塊分別翻譯，耗電較多。"
+          }
+        }
+      }
+    },
+    "capture.open.window": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open query window with recognized text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用识别结果打开查询窗口"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用辨識結果開啟查詢視窗"
+          }
+        }
+      }
+    },
+    "capture.retry.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry OCR"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新识别"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新辨識"
+          }
+        }
+      }
+    },
+    "capture.retry.accurate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast OCR was used. Retry with Apple OCR for better accuracy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次使用了快速识别。点此用苹果 OCR 重新尝试高精度识别。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次使用了快速辨識。點此用 Apple OCR 重新嘗試高精度辨識。"
+          }
+        }
+      }
+    },
     "capture.follow": {
       "extractionState": "manual",
       "localizations": {
@@ -432,13 +1176,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uses the first service set to translate automatically in the screenshot window. Switch services in the preview to compare translations."
+            "value": "The overlay uses Apple by default. Select a different service here or switch temporarily in the toolbar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "默认按截图窗口的服务顺序，使用首个启用自动翻译的服务。也可以在浮层里切换译本。"
+            "value": "浮层默认用苹果翻译。可在这里更改，或在浮层里临时切换。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮層預設使用 Apple 翻譯。可在此變更，或在浮層中暫時切換。"
           }
         }
       }
@@ -449,13 +1199,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translation service"
+            "value": "Overlay translation"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻译服务"
+            "value": "浮层翻译服务"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮層翻譯服務"
           }
         }
       }

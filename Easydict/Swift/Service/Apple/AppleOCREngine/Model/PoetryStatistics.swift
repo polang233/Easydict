@@ -52,24 +52,24 @@ struct PoetryStatistics {
 
     /// Prints statistics summary for debugging.
     func printStatisticsSummary() {
-        print("\n📊 Poetry Analysis Summary:")
-        print("- Lines: \(lineCount)")
-        print(
+        log("\n📊 Poetry Analysis Summary:")
+        log("- Lines: \(lineCount)")
+        log(
             "- Total char count: \(totalCharCount), chars per line: \(charCountPerLine.string2f))"
         )
-        print(
+        log(
             "- Total words: \(totalWordCount), words per line: \(wordCountPerLine.string2f))"
         )
-        print(
+        log(
             "- Punctuation marks count: \(punctuationCount), per line: \(punctuationPerLine.string2f))"
         )
-        print(
+        log(
             "- Lines ending with punctuation: \(endPunctuationCount)/\(lineCount) = \(endPunctuationRatio.string2f)"
         )
-        print(
+        log(
             "- Punctuation suffix ratio: \(suffixPunctuationCount)/\(lineCount) = \(suffixPunctuationRatio.string2f)"
         )
-        print(
+        log(
             "- No punctuation lines: \(noPunctuationLineCount)/\(lineCount) = \(noPunctuationLineRatio.string2f)"
         )
     }

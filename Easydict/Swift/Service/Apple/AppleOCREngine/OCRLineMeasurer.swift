@@ -71,7 +71,7 @@ class OCRLineMeasurer {
         let isLongLine = actualRemainingCharacters < finalThreshold
 
         if !isLongLine {
-            print(
+            log(
                 "Short line detected (confidence: \(confidence)). Remaining: \(actualRemainingCharacters.string1f), threshold: \(finalThreshold.string1f)"
             )
         }

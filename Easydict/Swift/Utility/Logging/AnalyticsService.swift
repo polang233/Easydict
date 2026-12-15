@@ -22,7 +22,7 @@ final class AnalyticsService: NSObject {
     @objc(setupCrashLogService)
     static func setupCrashService() {
         guard !BuildConfig.isDebug else { return }
-        configureFirebaseIfNeeded()
+        if Defaults[.allowAnalytics] { configureFirebaseIfNeeded() }
         guard Defaults[.allowCrashLog] else { return }
         startSentryIfNeeded()
     }
@@ -31,7 +31,6 @@ final class AnalyticsService: NSObject {
     static func setCrashEnabled(_ enabled: Bool) {
         guard !BuildConfig.isDebug else { return }
         if enabled {
-            configureFirebaseIfNeeded()
             startSentryIfNeeded()
         } else {
             stopSentryIfNeeded()
@@ -48,6 +47,7 @@ final class AnalyticsService: NSObject {
             return
         }
 
+        configureFirebaseIfNeeded()
         Analytics.logEvent(name, parameters: parameters)
     }
 
@@ -128,7 +128,7 @@ final class AnalyticsService: NSObject {
             guard !SentrySDK.isEnabled else { return }
             SentrySDK.start { options in
                 options.dsn = SecretKeyManager.keyValues["sentryDSN"]
-                options.debug = true
+                options.debug = BuildConfig.isDebug
                 options.sampleRate = NSNumber(value: 1.0)
                 options.tracesSampleRate = NSNumber(value: 0.1)
                 options.enableCaptureFailedRequests = false

@@ -436,11 +436,14 @@ class MyConfiguration: NSObject {
         }
         .store(in: &cancellables)
 
+        // A disabled server must not initialize Vapor or NIO during launch.
         Defaults.publisher(.enableHTTPServer)
+            .map(\.newValue)
+            .prepend(false)
             .removeDuplicates()
+            .dropFirst()
             .receive(on: DispatchQueue.main)
-            .sink { change in
-                let isOn = change.newValue
+            .sink { isOn in
                 Task {
                     await VaporServer.shared.startServer(isOn: isOn)
                 }

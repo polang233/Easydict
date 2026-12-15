@@ -907,10 +907,19 @@ allowsResultGrowthToMoveWindow:(BOOL)allowsResultGrowthToMoveWindow {
     [self closeFloatingWindowIfNotPinnedOrMain];
 
     [self captureWithCompletion:^(NSImage *_Nullable image, NSScreen *_Nullable screen, CGPoint point) {
-        if (image) {
-            [ScreenshotPreview present:image
-                                 frame:Screenshot.shared.capturedFrame
-                          visibleFrame:Screenshot.shared.capturedVisibleFrame];
+        if (!image) {
+            return;
+        }
+        BOOL handled = [ScreenshotPreview handleCapture:image
+                                                  frame:Screenshot.shared.capturedFrame
+                                           visibleFrame:Screenshot.shared.capturedVisibleFrame
+                                              openQuery:^(NSString *text) {
+            // A pinned window can still own the previous screenshot. Start a fresh text query.
+            [self showFloatingWindowType:MyConfiguration.shared.shortcutSelectTranslateWindowType
+                               queryText:text autoQuery:YES actionType:EZActionTypeInputQuery];
+        }];
+        if (handled) {
+            return;
         }
         BOOL autoQuery = MyConfiguration.shared.autoQueryOCRText;
         [self showFloatingWindowWithOCRImage:image autoQuery:autoQuery actionType:EZActionTypeOCRQuery

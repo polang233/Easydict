@@ -42,6 +42,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong) id raw;
 
 @property (nonatomic, assign) CGFloat confidence; // Apple OCR
+@property (nonatomic, assign) BOOL usedFastOCR;
 
 @end
 

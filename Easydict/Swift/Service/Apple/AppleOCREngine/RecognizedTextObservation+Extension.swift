@@ -101,7 +101,6 @@ extension [RecognizedTextObservation] {
     }
 }
 
-
 @available(macOS 15, *)
 extension RecognizedText {
     var previewWordBoxes: [OCRWordBox] {

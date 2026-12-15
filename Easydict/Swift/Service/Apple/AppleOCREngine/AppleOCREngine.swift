@@ -26,6 +26,11 @@ import NaturalLanguage
 public class AppleOCREngine: NSObject {
     // MARK: Internal
 
+    convenience init(responsivePreview: Bool) {
+        self.init()
+        self.responsivePreview = responsivePreview
+    }
+
     /// Performs text recognition on a given image using async/await.
     ///
     /// This method orchestrates a one-pass or two-pass OCR process:
@@ -115,8 +120,9 @@ public class AppleOCREngine: NSObject {
     /// Protected by `accurateRecognitionLock` until the underlying Vision operation exits.
     private static var hasAccurateRecognitionInFlight = false
 
-    /// Maximum time for an accurate attempt (including slot waiting) or one fast fallback.
+    /// Maximum caller wait for an accurate attempt (including slot waiting) or one fast fallback.
     private let recognitionTimeout: TimeInterval = 5
+    private var responsivePreview = false
 
     /// The text processor responsible for sorting, merging, and normalizing the OCR results.
     private let textProcessor = OCRTextProcessor()
@@ -174,8 +180,9 @@ public class AppleOCREngine: NSObject {
 
         // Perform Vision OCR using unified API
         let observations: [EZRecognizedTextObservation]
+        let usedFastOCR: Bool
         do {
-            observations = try await performVisionOCR(on: cgImage, language: language)
+            (observations, usedFastOCR) = try await performVisionOCR(on: cgImage, language: language)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -195,6 +202,7 @@ public class AppleOCREngine: NSObject {
 
         let ocrResult = EZOCRResult()
         ocrResult.from = language
+        ocrResult.usedFastOCR = usedFastOCR
 
         let mergedText = observations.simpleMergedText
         let detectedLanguage = languageDetector.detectLanguage(text: mergedText)
@@ -508,23 +516,23 @@ public class AppleOCREngine: NSObject {
     ///   - language: The preferred `Language` for recognition. Defaults to `.auto`.
     /// - Returns: Array of `EZRecognizedTextObservation` objects containing unified recognition results.
     private func performVisionOCR(on cgImage: CGImage, language: Language = .auto) async throws
-        -> [EZRecognizedTextObservation] {
+        -> ([EZRecognizedTextObservation], Bool) {
         // `performModernVisionOCR` is supported on macOS 15.0+, but it seems not working in actual tests.
         // So we only use it on macOS 26.0+ for now.
         // Fix https://github.com/tisfeng/Easydict/pull/950#issuecomment-3222553146
         if #available(macOS 26.0, *) {
             logInfo("Using modern RecognizeTextRequest API")
-            let modernObservations = try await performModernVisionOCRWithFallback(
+            let (modernObservations, fast) = try await performModernVisionOCRWithFallback(
                 on: cgImage,
                 language: language
             )
-            return modernObservations.toEZRecognizedTextObservations()
+            return (modernObservations.toEZRecognizedTextObservations(), fast)
         } else {
             logInfo("Using legacy VNRecognizeTextRequest API")
             let legacyObservations = try await performLegacyVisionOCR(
                 on: cgImage, language: language
             )
-            return legacyObservations.toEZRecognizedTextObservations()
+            return (legacyObservations.toEZRecognizedTextObservations(), false)
         }
     }
 
@@ -536,36 +544,40 @@ public class AppleOCREngine: NSObject {
         on cgImage: CGImage,
         language: Language
     ) async throws
-        -> [RecognizedTextObservation] {
+        -> ([RecognizedTextObservation], Bool) {
+        // Large pages, explicit languages and non-preview callers retain the full accuracy budget.
+        let smallPreview = responsivePreview && language == .auto && cgImage.width * cgImage.height <= 1_000_000
+        let deadline = smallPreview ? 1.5 : recognitionTimeout
         do {
-            return try await Task.withTimeout(
-                seconds: recognitionTimeout
-            ) { [weak self] in
+            let accurate = try await Task.withTimeout(seconds: deadline) { [weak self] in
                 guard let self else { throw CancellationError() }
                 try Task.checkCancellation()
                 while !Self.claimAccurateRecognition() {
                     // Suspend without blocking a thread; timeout cancels this wait.
                     try await Task.sleep(for: .milliseconds(50))
                 }
-                defer { Self.releaseAccurateRecognition() }
-                try Task.checkCancellation()
-                return try await performModernVisionOCR(
-                    on: cgImage,
-                    language: language,
-                    recognitionLevel: .accurate
-                )
+                // Cancelling Vision halfway through first-use model preparation makes every
+                // subsequent request restart that work. Only the slot owner can outlive the deadline.
+                let recognition = Task {
+                    defer { Self.releaseAccurateRecognition() }
+                    return try await self.performModernVisionOCR(
+                        on: cgImage,
+                        language: language,
+                        recognitionLevel: .accurate
+                    )
+                }
+                return try await recognition.value
             }
+            return (accurate, false)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             try Task.checkCancellation()
-            logAccurateRecognitionFallback(error: error)
+            logAccurateRecognitionFallback(error: error, deadline: deadline)
         }
 
         do {
-            return try await Task.withTimeout(
-                seconds: recognitionTimeout
-            ) { [weak self] in
+            let fast = try await Task.withTimeout(seconds: recognitionTimeout) { [weak self] in
                 guard let self else { throw CancellationError() }
                 return try await performModernVisionOCR(
                     on: cgImage,
@@ -573,6 +585,7 @@ public class AppleOCREngine: NSObject {
                     recognitionLevel: .fast
                 )
             }
+            return (fast, true)
         } catch is CancellationError {
             throw CancellationError()
         } catch is TaskTimeoutError {
@@ -583,10 +596,10 @@ public class AppleOCREngine: NSObject {
         }
     }
 
-    private func logAccurateRecognitionFallback(error: Error) {
+    private func logAccurateRecognitionFallback(error: Error, deadline: TimeInterval) {
         if error is TaskTimeoutError {
             logError(
-                "Accurate Vision OCR timed out after \(recognitionTimeout) seconds; "
+                "Accurate Vision OCR timed out after \(deadline) seconds; "
                     + "retrying with fast recognition"
             )
         } else {
@@ -662,9 +675,17 @@ public class AppleOCREngine: NSObject {
                 && request.recognitionLanguages.contains { $0.isEquivalent(to: language.localeLanguage) }
             request.automaticallyDetectsLanguage = !requestedLanguageIsSupported
         } else {
-            request.recognitionLanguages = languageMapper.ocrRecognitionLocaleLanguages(
-                for: language, isModernOCR: true
-            )
+            // Give Vision a small set of language hints. Keep automatic script detection for other languages.
+            var hints = EZLanguageManager.shared().preferredLanguages + [.english, .simplifiedChinese, .traditionalChinese, .japanese]
+            if language != .auto { hints.insert(language, at: 0) }
+            let supported = request.supportedRecognitionLanguages
+            var preferred: [Locale.Language] = []
+            for hint in hints {
+                if let match = supported.first(where: { $0.isEquivalent(to: hint.localeLanguage) }), !preferred.contains(match) {
+                    preferred.append(match)
+                }
+            }
+            if !preferred.isEmpty { request.recognitionLanguages = preferred }
             request.usesLanguageCorrection = true
             request.automaticallyDetectsLanguage = !hasValidOCRLanguage(
                 language,

@@ -74,6 +74,8 @@ public class AppleService: QueryService {
         try await translateAsync(text: text, from: from, to: to)
     }
 
+    var prefersResponsivePreview = false
+
     /// Perform OCR using Apple's Vision-based engine.
     public override func ocr(
         _ image: NSImage,
@@ -82,6 +84,9 @@ public class AppleService: QueryService {
     ) async throws
         -> EZOCRResult? {
         _ = to
+        if prefersResponsivePreview {
+            return try await AppleOCREngine(responsivePreview: true).recognizeText(image: image, language: from)
+        }
         return try await ocrEnginee.recognizeText(image: image, language: from)
     }
 
@@ -105,17 +110,18 @@ public class AppleService: QueryService {
                 result.translatedResults = [text]
                 return result
             }
+            if #available(macOS 26.0, *) {
+                let translation = try await translateInstalled(
+                    text, from: from, to: to, source: sourceLanguage, target: targetLanguage
+                )
+                result.translatedResults = [translation]
+                return result
+            }
             let status = await LanguageAvailability().status(from: from, to: to)
             try Task.checkCancellation()
             guard status == .installed else {
                 let format = NSLocalizedString("apple.translation.pair_unavailable", comment: "")
                 throw QueryError(type: .api, message: String(format: format, sourceLanguage.localizedName, targetLanguage.localizedName))
-            }
-            if #available(macOS 26.0, *) {
-                let session = TranslationSession(installedSource: from, target: to)
-                let response = try await session.translate(text)
-                result.translatedResults = [response.targetText]
-                return result
             }
             let service = await getTranslationService()
             if let service = service as? AppleTranslation {
@@ -175,6 +181,32 @@ public class AppleService: QueryService {
     }
 
     // MARK: Private
+
+    /// Only the short-lived translator used for one overlay opts into session reuse.
+    var reuseSessionForCapture = false
+    @MainActor private var captureSession: Any?
+
+    @available(macOS 26.0, *)
+    @MainActor
+    private func translateInstalled(
+        _ text: String, from: Locale.Language, to: Locale.Language, source: Language, target: Language
+    ) async throws -> String {
+        let session: TranslationSession
+        if let existing = captureSession as? TranslationSession, existing.sourceLanguage == from, existing.targetLanguage == to {
+            session = existing
+        } else {
+            let status = await LanguageAvailability().status(from: from, to: to)
+            try Task.checkCancellation()
+            guard status == .installed else {
+                let format = NSLocalizedString("apple.translation.pair_unavailable", comment: "")
+                throw QueryError(type: .api, message: String(format: format, source.localizedName, target.localizedName))
+            }
+            session = TranslationSession(installedSource: from, target: to)
+            if reuseSessionForCapture { captureSession = session }
+        }
+        try Task.checkCancellation()
+        return try await session.translate(text).targetText
+    }
 
     private let ocrEnginee = AppleOCREngine()
     private let languageMapper = AppleLanguageMapper.shared

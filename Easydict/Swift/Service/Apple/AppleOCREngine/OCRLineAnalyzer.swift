@@ -61,7 +61,7 @@ class OCRLineAnalyzer {
         let hasRequestedIndentation = indentationInfo.matches(indentationType)
 
         if hasRequestedIndentation {
-            print("\nIndentation detected: \(indentationInfo)")
+            log("\nIndentation detected: \(indentationInfo)")
         }
 
         return hasRequestedIndentation
@@ -214,7 +214,7 @@ class OCRLineAnalyzer {
         let isBigSpacing = gapRatio > confidence.multiplier
 
         if isBigSpacing {
-            print(
+            log(
                 "\nBig line spacing detected (confidence: \(confidence)), gap = \(pair.verticalGap.string3f), threshold = \(threshold.string3f), gapRatio = \(gapRatio.string3f) > \(confidence.multiplier)"
             )
         }
@@ -247,7 +247,7 @@ class OCRLineAnalyzer {
         let isDifferent = differentFontSize >= finalThreshold
 
         if isDifferent {
-            print(
+            log(
                 "\nDifferent font detected (confidence: \(confidence)): diff = \(differentFontSize.string1f), threshold = \(finalThreshold) (base: \(baseThreshold) × \(confidence.multiplier))"
             )
         }
@@ -286,7 +286,7 @@ class OCRLineAnalyzer {
 
         let isEqualChinese = equalStructure && equalAlignment && hasEndPunctuationSuffix
         if isEqualChinese {
-            print("\nEqual Chinese text detected: similarity = \(similarity.string2f)\n")
+            log("\nEqual Chinese text detected: similarity = \(similarity.string2f)\n")
         }
 
         return isEqualChinese
@@ -343,7 +343,7 @@ class OCRLineAnalyzer {
         let isNewLine = verticalGap > 0 || abs(verticalGap) <= threshold
 
         if !isNewLine {
-            print(
+            log(
                 "\nVertical gap: \(verticalGap.string2f), Threshold: \(threshold.string2f)"
             )
         }

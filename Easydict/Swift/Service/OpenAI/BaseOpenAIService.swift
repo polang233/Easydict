@@ -395,7 +395,7 @@ public class BaseOpenAIService: StreamService {
     ///   - url: The provider endpoint URL.
     ///   - apiKey: The API token used by OpenAI-compatible providers.
     /// - Returns: A configured `URLRequest` ready for `URLSession`.
-    private func makeNonStreamingChatRequest(
+    func makeNonStreamingChatRequest(
         query: ChatQuery,
         url: URL,
         apiKey: String

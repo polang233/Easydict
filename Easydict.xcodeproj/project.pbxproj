@@ -216,6 +216,8 @@
 		037852B9295D49F900D0E2CF /* EZTableRowView.m in Sources */ = {isa = PBXBuildFile; fileRef = 037852B8295D49F900D0E2CF /* EZTableRowView.m */; };
 		03792EA22C3831040074A145 /* OllamaService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03792EA12C3831040074A145 /* OllamaService.swift */; };
 		2069E0260317405E8CC2A12D /* LMStudioService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF33E409733246F49091BC82 /* LMStudioService.swift */; };
+		F39D089BF582429099F04C5E /* LMStudioExtraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B06983337C43529B511C1E /* LMStudioExtraction.swift */; };
+		14864B611D58407399A00A70 /* PaddleOCR.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5754C7A01289444DAB2DD524 /* PaddleOCR.swift */; };
 		037A9CC72E24A73500668C49 /* ocr-zh-text-list-1.png in Resources */ = {isa = PBXBuildFile; fileRef = 037A9CC62E24A73500668C49 /* ocr-zh-text-list-1.png */; };
 		037A9CCD2E29421D00668C49 /* OCRMergeStrategy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A9CCC2E29421D00668C49 /* OCRMergeStrategy.swift */; };
 		038030952B4106800009230C /* CocoaLumberjack in Frameworks */ = {isa = PBXBuildFile; productRef = 038030942B4106800009230C /* CocoaLumberjack */; };
@@ -396,6 +398,8 @@
 		03D9D6FB2D8C0D38009E0CEC /* Screenshot+EventMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D9D6FA2D8C0D38009E0CEC /* Screenshot+EventMonitor.swift */; };
 		03D9D6FD2D8C0DA6009E0CEC /* Screenshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D9D6FC2D8C0DA6009E0CEC /* Screenshot.swift */; };
 		3CE74D7478524C9E8377581A /* ScreenshotPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBA64219B784FC5AD0D7B07 /* ScreenshotPreview.swift */; };
+		5936340F10994FB89743CAC2 /* ScreenshotColorSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB54227865B146BFB62289A8 /* ScreenshotColorSampler.swift */; };
+		A52D230F4C794736BEC3A713 /* ScreenshotTextLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EF61F59E8A34121A68F7222 /* ScreenshotTextLayout.swift */; };
 		03D9D6FF2D8C186F009E0CEC /* NSScreen+Extention.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D9D6FE2D8C186F009E0CEC /* NSScreen+Extention.swift */; };
 		03DB07162F0C2CDD00D2C68C /* DetectManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03DB07152F0C2CDD00D2C68C /* DetectManager.swift */; };
 		03DC38C1292CC97900922CB2 /* QueryServiceConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F60B4F2F4C123400123456 /* QueryServiceConfiguration.swift */; };
@@ -485,6 +489,7 @@
 		2746AEC12AF95138005FE0A1 /* CaiyunService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2746AEC02AF95138005FE0A1 /* CaiyunService.swift */; };
 		276742082B3DC230002A2C75 /* PrivacyTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 276742042B3DC230002A2C75 /* PrivacyTab.swift */; };
 		622F1710ED7B40AA8554B04A /* ScreenshotTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86C076F260D24E6793EA4621 /* ScreenshotTab.swift */; };
+		DAD52675C8EC48B786CEA286 /* OCRServicePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507E09FF9B8D403590F6109A /* OCRServicePicker.swift */; };
 		276742092B3DC230002A2C75 /* AboutTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 276742052B3DC230002A2C75 /* AboutTab.swift */; };
 		278322602B0FB0EA0026644C /* CaiyunResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2783225F2B0FB0EA0026644C /* CaiyunResponse.swift */; };
 		278322622B0FB8EF0026644C /* CaiyunTranslateType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 278322612B0FB8EF0026644C /* CaiyunTranslateType.swift */; };
@@ -950,6 +955,8 @@
 		037852B8295D49F900D0E2CF /* EZTableRowView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EZTableRowView.m; sourceTree = "<group>"; };
 		03792EA12C3831040074A145 /* OllamaService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OllamaService.swift; sourceTree = "<group>"; };
 		EF33E409733246F49091BC82 /* LMStudioService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../LMStudio/LMStudioService.swift; sourceTree = "<group>"; };
+		63B06983337C43529B511C1E /* LMStudioExtraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../LMStudio/LMStudioExtraction.swift; sourceTree = "<group>"; };
+		5754C7A01289444DAB2DD524 /* PaddleOCR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../LMStudio/PaddleOCR.swift; sourceTree = "<group>"; };
 		037A9CC62E24A73500668C49 /* ocr-zh-text-list-1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "ocr-zh-text-list-1.png"; sourceTree = "<group>"; };
 		037A9CCC2E29421D00668C49 /* OCRMergeStrategy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRMergeStrategy.swift; sourceTree = "<group>"; };
 		0380484A2C4975BD006C6210 /* Encodable+JSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Encodable+JSON.swift"; sourceTree = "<group>"; };
@@ -1197,6 +1204,8 @@
 		03D9D6FA2D8C0D38009E0CEC /* Screenshot+EventMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Screenshot+EventMonitor.swift"; sourceTree = "<group>"; };
 		03D9D6FC2D8C0DA6009E0CEC /* Screenshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screenshot.swift; sourceTree = "<group>"; };
 		BBBA64219B784FC5AD0D7B07 /* ScreenshotPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPreview.swift; sourceTree = "<group>"; };
+		FB54227865B146BFB62289A8 /* ScreenshotColorSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotColorSampler.swift; sourceTree = "<group>"; };
+		4EF61F59E8A34121A68F7222 /* ScreenshotTextLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTextLayout.swift; sourceTree = "<group>"; };
 		03D9D6FE2D8C186F009E0CEC /* NSScreen+Extention.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSScreen+Extention.swift"; sourceTree = "<group>"; };
 		03DB07152F0C2CDD00D2C68C /* DetectManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetectManager.swift; sourceTree = "<group>"; };
 		03DC7C5C2A3ABE28000BF7C9 /* EZConstKey.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EZConstKey.h; sourceTree = "<group>"; };
@@ -1287,6 +1296,7 @@
 		2746AEC02AF95138005FE0A1 /* CaiyunService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaiyunService.swift; sourceTree = "<group>"; };
 		276742042B3DC230002A2C75 /* PrivacyTab.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PrivacyTab.swift; sourceTree = "<group>"; };
 		86C076F260D24E6793EA4621 /* ScreenshotTab.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScreenshotTab.swift; sourceTree = "<group>"; };
+		507E09FF9B8D403590F6109A /* OCRServicePicker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OCRServicePicker.swift; sourceTree = "<group>"; };
 		276742052B3DC230002A2C75 /* AboutTab.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AboutTab.swift; sourceTree = "<group>"; };
 		2783225F2B0FB0EA0026644C /* CaiyunResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaiyunResponse.swift; sourceTree = "<group>"; };
 		278322612B0FB8EF0026644C /* CaiyunTranslateType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaiyunTranslateType.swift; sourceTree = "<group>"; };
@@ -1626,6 +1636,7 @@
 				71E61BD21DF447CDB6B01D74 /* AnkiConnectSettingsView.swift */,
 				276742042B3DC230002A2C75 /* PrivacyTab.swift */,
 				86C076F260D24E6793EA4621 /* ScreenshotTab.swift */,
+				507E09FF9B8D403590F6109A /* OCRServicePicker.swift */,
 				276742052B3DC230002A2C75 /* AboutTab.swift */,
 			);
 			path = TabView;
@@ -2088,6 +2099,8 @@
 			children = (
 				03D9D6FC2D8C0DA6009E0CEC /* Screenshot.swift */,
 				BBBA64219B784FC5AD0D7B07 /* ScreenshotPreview.swift */,
+				FB54227865B146BFB62289A8 /* ScreenshotColorSampler.swift */,
+				4EF61F59E8A34121A68F7222 /* ScreenshotTextLayout.swift */,
 				03D9D6FA2D8C0D38009E0CEC /* Screenshot+EventMonitor.swift */,
 				A6F40A102F00000100000002 /* ScreenshotKeyboardEventTap.swift */,
 				03CF2F742D87CF68006DC7E1 /* Screenshot+UserDefaults.swift */,
@@ -2288,6 +2301,8 @@
 			children = (
 				03792EA12C3831040074A145 /* OllamaService.swift */,
 				EF33E409733246F49091BC82 /* LMStudioService.swift */,
+				63B06983337C43529B511C1E /* LMStudioExtraction.swift */,
+				5754C7A01289444DAB2DD524 /* PaddleOCR.swift */,
 				03CF5E632C39B2310058F9DB /* OllamaModel.swift */,
 			);
 			path = Ollama;
@@ -4789,6 +4804,8 @@
 				03D486502E3F2021009313B3 /* Regex+List.swift in Sources */,
 				03D9D6FD2D8C0DA6009E0CEC /* Screenshot.swift in Sources */,
 				3CE74D7478524C9E8377581A /* ScreenshotPreview.swift in Sources */,
+				5936340F10994FB89743CAC2 /* ScreenshotColorSampler.swift in Sources */,
+				A52D230F4C794736BEC3A713 /* ScreenshotTextLayout.swift in Sources */,
 				03FEF1632D45D5C2002D5F28 /* HostWindowManager.swift in Sources */,
 				033363A0293A05D200FED9C8 /* EZSelectLanguageButton.m in Sources */,
 				960835502B6791F200C6A931 /* ShortcutManager+Validator.swift in Sources */,
@@ -4837,6 +4854,7 @@
 				032AAA5D2C45744E007996A1 /* VaporServer.swift in Sources */,
 				276742082B3DC230002A2C75 /* PrivacyTab.swift in Sources */,
 				622F1710ED7B40AA8554B04A /* ScreenshotTab.swift in Sources */,
+				DAD52675C8EC48B786CEA286 /* OCRServicePicker.swift in Sources */,
 				035451052E3C656A00BAA8E5 /* OCRMergeAnalyzer.swift in Sources */,
 				0AC11B242B4E46B300F07198 /* TapHandlerView.swift in Sources */,
 				03882F8F29D95044005B5A52 /* CTScreen.m in Sources */,
@@ -5159,6 +5177,8 @@
 				7B4CA2D1929E4E2E9A44A2EA0E347F4C /* OrderedDictionary+Variadic.m in Sources */,
 				03792EA22C3831040074A145 /* OllamaService.swift in Sources */,
 				2069E0260317405E8CC2A12D /* LMStudioService.swift in Sources */,
+				F39D089BF582429099F04C5E /* LMStudioExtraction.swift in Sources */,
+				14864B611D58407399A00A70 /* PaddleOCR.swift in Sources */,
 				0AC8A83F2B689E68006DA5CC /* ServiceSecretConfigreValidatable.swift in Sources */,
 				0333D4C72E5CA38500CD4613 /* ActionConfiguration.swift in Sources */,
 				03825DE22F13B4FB005C1BC6 /* TTSServiceType.swift in Sources */,
@@ -5396,7 +5416,7 @@
 				CODE_SIGN_STYLE = $CODE_SIGN_STYLE;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)";
@@ -5415,7 +5435,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 2.28.1;
+				MARKETING_VERSION = 2.28.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.izual.Easydict-debug";
 				PRODUCT_MODULE_NAME = Easydict;
 				PRODUCT_NAME = "Easydict-debug";
@@ -5444,9 +5464,13 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEPLOYMENT_POSTPROCESSING = YES;
+				ENABLE_CODE_COVERAGE = NO;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = all;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = 45Z6V4YD5U;
 				ENABLE_APP_SANDBOX = NO;
@@ -5464,7 +5488,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 2.28.1;
+				MARKETING_VERSION = 2.28.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.izual.Easydict;
 				PRODUCT_MODULE_NAME = Easydict;
 				PRODUCT_NAME = "$(TARGET_NAME)";

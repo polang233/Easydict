@@ -2,23 +2,46 @@ import Defaults
 import SFSafeSymbols
 import SwiftUI
 
+enum CaptureDisplay: String, Defaults.Serializable {
+    case overlay
+    case window
+    case both
+}
+
 extension Defaults.Keys {
-    static let captureTranslationService = Key<String>("personal.capture.translationService", default: "")
-    static let capturePreview = Key<Bool>("personal.capture.preview", default: true)
-    static let captureShowTranslation = Key<Bool>("personal.capture.translation", default: true)
-    static let captureArchive = Key<Bool>("personal.capture.archive", default: true)
-    static let captureDirectory = Key<String>(
-        "personal.capture.directory",
+    static let captureExtractionModel = captureKey("extractionModel", default: "")
+    static let captureTranslationService = captureKey("translationService", default: ServiceType.apple.rawValue)
+    static let captureDisplay = Key<CaptureDisplay>(
+        "personal_capture_display", default: Defaults[captureKey("preview", default: true)] ? .overlay : .window
+    )
+    static let captureShowTranslation = captureKey("translation", default: true)
+    static let captureArchive = captureKey("archive", default: true)
+    static let captureDirectory = captureKey(
+        "directory",
         default: URL.picturesDirectory.appendingPathComponent("Easydict/Screenshots", isDirectory: true).path
     )
+
+    /// Defaults observes key paths. Preserve legacy values, but never observe a dotted key.
+    private static func captureKey<Value: Defaults.Serializable>(_ name: String, default fallback: Value) -> Key<Value> {
+        let key = "personal_capture_" + name
+        let suite = UserDefaults.standard
+        if suite.object(forKey: key) == nil, let legacy = suite.object(forKey: "personal.capture." + name) as? Value {
+            suite.set(legacy, forKey: key)
+        }
+        return Key<Value>(key, default: fallback)
+    }
 }
 
 struct ScreenshotTab: View {
     @Default(.captureTranslationService) private var translationService
-    @Default(.ocrServiceID) private var ocrServiceID
+    @Default(.captureExtractionModel) private var extractionModel
+    @State private var visionModels: [String] = []
+    @State private var modelError = ""
+    @State private var refreshID: UUID?
     @Default(.shortcutSelectTranslateWindowType) private var windowType
     @State private var services: [QueryService] = []
-    @Default(.capturePreview) private var preview
+    @Default(.captureDisplay) private var display
+    private var preview: Bool { display != .window }
     @Default(.captureShowTranslation) private var translated
     @Default(.captureArchive) private var archive
     @Default(.captureDirectory) private var directory
@@ -26,11 +49,21 @@ struct ScreenshotTab: View {
     var body: some View {
         Form {
             Section {
-                Toggle("personal.capture.preview", isOn: $preview)
+                Picker("capture.display.mode", selection: $display) {
+                    Text("capture.display.overlay").tag(CaptureDisplay.overlay)
+                    Text("capture.display.window").tag(CaptureDisplay.window)
+                    Text("capture.display.both").tag(CaptureDisplay.both)
+                }
                 Toggle("personal.capture.translated", isOn: $translated)
                     .disabled(!preview)
             } header: {
                 Label("personal.capture.display", systemSymbol: .viewfinder)
+            } footer: {
+                switch display {
+                case .overlay: Text("capture.display.overlay.detail")
+                case .window: Text("capture.display.window.detail")
+                case .both: Text("capture.display.both.detail")
+                }
             }
             Section {
                 Picker("capture.translation.engine", selection: $translationService) {
@@ -44,17 +77,29 @@ struct ScreenshotTab: View {
                 Text("capture.follow.detail")
             }
             Section {
-                // Same setting as the OCR service in the Advanced tab.
-                Picker("setting.advance.ocr_service", selection: $ocrServiceID) {
-                    Text("setting.advance.ocr_service.apple").tag(ServiceType.apple.rawValue)
-                    ForEach(DetectManager.ocrServiceIDs, id: \.self) { identifier in
-                        if let metadata = QueryServiceFactory.shared.metadata(withTypeId: identifier) {
-                            Text(verbatim: metadata.title).tag(identifier)
+                OCRServicePicker()
+            }
+            Section {
+                HStack {
+                    Picker("capture.extract.engine", selection: $extractionModel) {
+                        Text("capture.extract.off").tag("")
+                        ForEach(visionModels, id: \.self) { model in Text(verbatim: model).tag(model) }
+                        if !extractionModel.isEmpty, !visionModels.contains(extractionModel) {
+                            Text(verbatim: extractionModel).tag(extractionModel)
                         }
                     }
+                    Button { refreshID = UUID() } label: { Image(systemSymbol: .arrowClockwise) }
+                        .accessibilityLabel(Text("capture.ocr.refresh"))
+                        .help("capture.ocr.refresh")
                 }
+                .disabled(!preview)
             } footer: {
-                Text("capture.ocr.detail")
+                if PaddleOCR.matches(extractionModel) {
+                    Text("capture.paddle.detail")
+                } else {
+                    Text("capture.extract.detail")
+                }
+                if !modelError.isEmpty { Text(verbatim: modelError).foregroundStyle(.secondary) }
             }
             Section {
                 Toggle("personal.capture.save", isOn: $archive)
@@ -74,10 +119,18 @@ struct ScreenshotTab: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear {
-            if !DetectManager.ocrServiceIDs.contains(ocrServiceID) {
-                ocrServiceID = ServiceType.apple.rawValue
+        .task(id: refreshID) {
+            guard refreshID != nil else { return }
+            do {
+                visionModels = try await LMStudioService().localVisionModels()
+                modelError = visionModels.isEmpty ? String(localized: "capture.extract.empty") : ""
+            } catch {
+                guard !Task.isCancelled else { return }
+                visionModels = []
+                modelError = String(localized: "capture.extract.unavailable")
             }
+        }
+        .onAppear {
             refreshServices()
         }
         .onChange(of: windowType) { _ in refreshServices() }
@@ -87,7 +140,7 @@ struct ScreenshotTab: View {
     private func refreshServices() {
         services = ScreenshotPreview.translationServices(windowType)
         if !services.contains(where: { $0.serviceTypeWithUniqueID == translationService }), !translationService.isEmpty {
-            translationService = ""
+            translationService = ServiceType.apple.rawValue
         }
     }
 

@@ -617,6 +617,10 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     };
     void (^ocrCompletion)(EZQueryModel *, NSError *) = ^(EZQueryModel *queryModel, NSError *error) {
         mm_strongify(self);
+        // Silent OCR has no retry UI and only needs the recognized text after completion.
+        if ([actionType isEqualToString:EZActionTypeScreenshotOCR]) {
+            queryModel.ocrImage = nil;
+        }
         if ([error.domain isEqualToString:NSCocoaErrorDomain] && error.code == NSUserCancelledError) {
             [self.queryView startLoadingAnimation:NO];
             return;

@@ -379,11 +379,8 @@ final class LocalStorage: NSObject {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    private let defaultServiceTypeIDs: [String] = [
-        ServiceType.youdao.rawValue,
-        ServiceType.deepL.rawValue,
-        ServiceType.builtInAI.rawValue,
-    ]
+    // Existing ordered lists and their per-service flags stay untouched.
+    private let defaultServiceTypeIDs = [ServiceType.apple.rawValue]
 
     private func hasStoredAccessMode(_ key: Defaults.Key<CodexAccessMode>) -> Bool {
         guard let domain = Bundle.main.bundleIdentifier else {

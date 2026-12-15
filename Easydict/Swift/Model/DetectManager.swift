@@ -48,6 +48,14 @@ public final class DetectManager: NSObject {
     public var ocrService: QueryService {
         let identifier = Defaults[.ocrServiceID]
         if let service = Self.selectedOCRService(identifier) {
+            if let studio = service as? LMStudioService {
+                studio.requestsLinePositions = queryModel.actionType == .ocrQuery && Defaults[.captureDisplay] != .window
+            }
+            return service
+        }
+        if queryModel.actionType == .ocrQuery, Defaults[.captureDisplay] == .overlay {
+            let service = AppleService()
+            service.prefersResponsivePreview = true
             return service
         }
         return AppleService.shared
@@ -310,7 +318,7 @@ public final class DetectManager: NSObject {
             }
             updateScreenshotPreview(
                 queryModel, image: requestImage, isSnip: requestAction == .ocrQuery,
-                text: ocrResult.mergedText, raw: ocrResult.raw
+                text: ocrResult.mergedText, raw: ocrResult.raw, usedFastOCR: ocrResult.usedFastOCR
             )
 
             completion(queryModel, error)
@@ -340,16 +348,16 @@ public final class DetectManager: NSObject {
     private lazy var youdaoService: YoudaoService = .init()
 
     /// Sends a finished snip-translation OCR result to the on-screen preview of the same image.
-    /// Image-model OCR returns text without line observations, so the preview cannot place translations.
+    /// Both Vision and local PaddleOCR can provide line observations.
     private func updateScreenshotPreview(
-        _ model: QueryModel, image: NSImage?, isSnip: Bool, text: String, raw: Any?
+        _ model: QueryModel, image: NSImage?, isSnip: Bool, text: String, raw: Any?, usedFastOCR: Bool = false
     ) {
         guard isSnip, let image else { return }
         let lines = raw as? [EZRecognizedTextObservation] ?? []
         let source = model.queryFromLanguage
         let target = model.queryTargetLanguage
         Task { @MainActor in
-            ScreenshotPreview.receive(image, lines: lines, text: text, source: source, target: target)
+            ScreenshotPreview.receive(image, lines: lines, text: text, source: source, target: target, usedFastOCR: usedFastOCR)
         }
     }
 

@@ -48,6 +48,7 @@ extension Defaults.Keys {
         default: EnglishPronunciation.us
     )
     static let hideMainWindow = Key<Bool>("EZConfiguration_kHideMainWindowKey", default: true)
+    static let lmStudioOCRModels = Key<[String: String]>("EZLMStudioOCRModelsKey", default: [:])
     static let ocrServiceID = Key<String>("EZConfiguration_kOCRServiceID", default: ServiceType.apple.rawValue)
     static let localAutoSave = Key<Bool>("EZConfiguration_kLocalAutoSave", default: false)
     static let autoQueryOCRText = Key<Bool>("EZConfiguration_kAutoQueryOCTTextKey", default: true)
@@ -113,8 +114,8 @@ extension Defaults.Keys {
         "EZConfiguration_kPinWindowWhenDisplayed", default: false
     )
 
-    static let allowCrashLog = Key<Bool>("EZConfiguration_kAllowCrashLogKey", default: true)
-    static let allowAnalytics = Key<Bool>("EZConfiguration_kAllowAnalyticsKey", default: true)
+    static let allowCrashLog = Key<Bool>("EZConfiguration_kAllowCrashLogKey", default: false)
+    static let allowAnalytics = Key<Bool>("EZConfiguration_kAllowAnalyticsKey", default: false)
 
     static let clearQueryWhenInputTranslate = Key<Bool>(
         "EZConfiguration_kClearInputKey", default: false
@@ -176,7 +177,7 @@ extension Defaults.Keys {
     static var vocabularyNotebookDirectory = Key<String>("vocabularyNotebookDirectory", default: "")
 
     static var enableAppleOfflineTranslation = Key<Bool>(
-        "enableAppleOfflineTranslation", default: false
+        "enableAppleOfflineTranslation", default: true
     )
     static var enableOCRTextNormalization = Key<Bool>(
         "enableOCRTextNormalization", default: false

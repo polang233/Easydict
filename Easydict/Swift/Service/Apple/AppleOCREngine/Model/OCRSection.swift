@@ -58,7 +58,7 @@ class OCRSection {
     // MARK: - Processing Context
 
     /// The source image from which OCR was performed.
-    var ocrImage: NSImage? = .init()
+    weak var ocrImage: NSImage?
 
     /// The dominant language detected in the OCR text.
     var language: Language = .auto
@@ -217,33 +217,34 @@ class OCRSection {
         // Calculate overall confidence score
         computeOverallConfidence(from: observations)
 
-        isPoetry = poetryDetector.detectPoetry()
-        print("🎭 Poetry detected: \(isPoetry)")
+        // The detector retains its metrics. Keep it local so it cannot retain this section.
+        isPoetry = OCRPoetryDetector(metrics: self).detectPoetry()
+        log("🎭 Poetry detected: \(isPoetry)")
 
         // Output comprehensive metrics summary
-        print("📊 OCR Metrics Summary:")
-        print("  - Total observations: \(lineCount)")
-        print("  - Confidence score: \(String(format: "%.3f", confidence))")
-        print(
+        log("📊 OCR Metrics Summary:")
+        log("  - Total observations: \(lineCount)")
+        log("  - Confidence score: \(String(format: "%.3f", confidence))")
+        log(
             "  - Line height → min: \(String(format: "%.3f", minLineHeight)), avg: \(String(format: "%.3f", averageLineHeight))"
         )
-        print(
+        log(
             "  - Line spacing → min: \(String(format: "%.3f", minLineSpacing)), positive min: \(String(format: "%.3f", minPositiveLineSpacing)), avg: \(String(format: "%.3f", averageLineSpacing))"
         )
-        print(
+        log(
             "  - Big line spacing threshold: \(String(format: "%.3f", bigLineSpacingThreshold))"
         )
-        print(
+        log(
             "  - Line length → max: \(String(format: "%.3f", maxLineLength))"
         )
-        print(
+        log(
             "  - Character metrics → total: \(totalCharCount), avg per line: \(String(format: "%.2f", charCountPerLine))"
         )
-        print(
+        log(
             "  - Punctuation marks: \(punctuationMarkCount), avg per line: \(String(format: "%.2f", Double(punctuationMarkCount) / Double(lineCount)))"
         )
 
-        print(
+        log(
             "  - Min X position: \(String(format: "%.3f", minXObservation?.boundingBox.minX ?? 0))"
         )
     }
@@ -251,7 +252,7 @@ class OCRSection {
     /// Resets all metrics to their default initial values.
     func resetMetrics() {
         // Reset context data
-        ocrImage = NSImage()
+        ocrImage = nil
         language = .auto
         observations = []
 
@@ -295,9 +296,6 @@ class OCRSection {
     }
 
     // MARK: Private
-
-    /// A detector for identifying poetry-like text structures.
-    private lazy var poetryDetector = OCRPoetryDetector(metrics: self)
 
     /// Performs a first-pass analysis on an observation to collect baseline metrics like line height and position.
     private func processObservationMetrics(_ textObservation: EZRecognizedTextObservation) {

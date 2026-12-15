@@ -22,7 +22,7 @@ class OCRPoetryDetector {
 
     /// Analyzes text layout patterns to determine if content represents poetry.
     func detectPoetry() -> Bool {
-        print("📝 Start detecting poetry...")
+        log("📝 Start detecting poetry...")
 
         let observations = metrics.observations
         let lineCount = observations.count
@@ -56,7 +56,7 @@ class OCRPoetryDetector {
         // Use metrics wordCountPerLine to determine if it is poetry-like
         let isPunctuationsLikePoetry = metrics.punctuationCountPerLine <= 2.5
         if !isPunctuationsLikePoetry {
-            print("Too many punctuation per line (\(metrics.punctuationCountPerLine.string2f) > 2.5)")
+            log("Too many punctuation per line (\(metrics.punctuationCountPerLine.string2f) > 2.5)")
             return debugEarlyFailure(reason: "Not poetry-like based on punctuation marks per line.")
         }
 
@@ -67,7 +67,7 @@ class OCRPoetryDetector {
         )
 
         if !isMatchesPoetryPattern {
-            print("Not matching poetry char pattern: \(metrics.charCountPerLine.string2f) <= 2.5*X")
+            log("Not matching poetry char pattern: \(metrics.charCountPerLine.string2f) <= 2.5*X")
             return debugEarlyFailure(reason: "Not poetry-like based on overall character count.")
         }
 
@@ -323,7 +323,7 @@ class OCRPoetryDetector {
     private func applyPoetryDetectionRules(stats: PoetryStatistics) -> Bool {
         stats.printStatisticsSummary()
 
-        print("\n🔍 Poetry Detection Rules:")
+        log("\n🔍 Poetry Detection Rules:")
 
         // Rule 1: Single character per line (like vertical poetry)
         if stats.charCountPerLine < 2 {
@@ -332,7 +332,7 @@ class OCRPoetryDetector {
                 reason: "Too few characters per line (\(stats.charCountPerLine.string2f) < 2)"
             )
         }
-        print("✅ Rule 1: Sufficient characters per line (\(stats.charCountPerLine.string2f) >= 2)")
+        log("✅ Rule 1: Sufficient characters per line (\(stats.charCountPerLine.string2f) >= 2)")
 
         // Rule 2: Too many punctuation marks per line
         if stats.punctuationPerLine > 2.0 {
@@ -341,7 +341,7 @@ class OCRPoetryDetector {
                 reason: "Too many punctuation marks per line (\(stats.punctuationPerLine.string2f))"
             )
         }
-        print(
+        log(
             "✅ Rule 2: Reasonable punctuation density (\(stats.punctuationPerLine.string2f) <= 2)"
         )
 
@@ -359,7 +359,7 @@ class OCRPoetryDetector {
                 "Not poetry-like enough: \(stats.wordCountPerLine.string2f) words, \(stats.charCountPerLine.string2f) chars"
             )
         }
-        print("✅ Rule 3: Matches poetry-like with multiplier 2.0")
+        log("✅ Rule 3: Matches poetry-like with multiplier 2.0")
 
         // Apply advanced pattern detection rules
         return applyAdvancedPoetryRules(stats: stats)
@@ -376,9 +376,9 @@ class OCRPoetryDetector {
         )
 
         if matchesPoetryPattern1_0 {
-            print("📝 Poetry-like multiplier 1.0 detected")
+            log("📝 Poetry-like multiplier 1.0 detected")
             if stats.punctuationPerLine <= 1.5 {
-                print(
+                log(
                     "✅ Rule 4: Low punctuation density (\(stats.punctuationPerLine.string1f) <= 1.5)"
                 )
                 return true
@@ -392,30 +392,30 @@ class OCRPoetryDetector {
         )
 
         if matchesPoetryPattern1_5 {
-            print("📝 Poetry-like multiplier 1.5 detected")
+            log("📝 Poetry-like multiplier 1.5 detected")
             if stats.endPunctuationRatio >= 0.8 {
-                print(
+                log(
                     "✅ Rule 5: High end punctuation ratio (\(stats.endPunctuationRatio.string2f) >= 0.8)"
                 )
                 return true
             }
 
             if stats.suffixPunctuationRatio >= 0.8 {
-                print(
+                log(
                     "✅ Rule 6: High punctuation suffix ratio (\(stats.suffixPunctuationRatio.string2f) >= 0.8)"
                 )
                 return true
             }
 
             if stats.noPunctuationLineRatio >= 0.9 {
-                print(
+                log(
                     "✅ Rule 7: High no punctuation line ratio (\(stats.noPunctuationLineRatio.string2f) >= 0.9)"
                 )
                 return true
             }
 
             if stats.punctuationPerLine <= 0.1 {
-                print(
+                log(
                     "✅ Rule 8: Very low punctuation density (\(stats.punctuationPerLine.string2f) <= 0.1)"
                 )
                 return true
@@ -425,7 +425,7 @@ class OCRPoetryDetector {
                stats.suffixPunctuationRatio < 0.2,
                stats.noPunctuationLineRatio > 0.8,
                stats.punctuationPerLine < 0.2 {
-                print(
+                log(
                     "✅ Rule 9: No end punctuation, low suffix punctuation, high no-punctuation ratio, low punctuation density"
                 )
                 return true
@@ -442,9 +442,9 @@ class OCRPoetryDetector {
         prevText: String,
         currentText: String
     ) {
-        print("🔍 Detected \(pattern):")
-        print("❓ \(reason)")
-        print("❓ Maybe not poetry, returning false")
+        log("🔍 Detected \(pattern):")
+        log("❓ \(reason)")
+        log("❓ Maybe not poetry, returning false")
     }
 
     /// Prints debug information when a poetry detection rule fails and returns false.
@@ -453,7 +453,7 @@ class OCRPoetryDetector {
     ///   - reason: The detailed reason why the rule failed
     /// - Returns: Always returns false for rule failure
     private func debugRuleFailed(rule: String, reason: String) -> Bool {
-        print("❌ \(rule): \(reason)")
+        log("❌ \(rule): \(reason)")
         return false
     }
 
@@ -461,7 +461,7 @@ class OCRPoetryDetector {
     /// - Parameter reason: The reason for early failure
     /// - Returns: Always returns false for early exit
     private func debugEarlyFailure(reason: String) -> Bool {
-        print("❌ Early failure: \(reason)")
+        log("❌ Early failure: \(reason)")
         return false
     }
 
@@ -473,7 +473,7 @@ class OCRPoetryDetector {
     )
         -> Bool {
         guard let wordCountPerLine else {
-            print("📝 No word count available, assuming poetry-like")
+            log("📝 No word count available, assuming poetry-like")
             return true
         }
 
@@ -484,7 +484,7 @@ class OCRPoetryDetector {
         let matchesCharCount = charCountPerLine <= maxPoetryChars
 
         if matchesWordCount || matchesCharCount {
-            print(
+            log(
                 """
                 📝 Line is poetry-like:
                 words \(wordCountPerLine.string2f) <= \(maxPoetryWords.string2f),
