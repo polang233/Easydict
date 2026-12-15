@@ -219,7 +219,7 @@ final class ScreenshotPreview: NSObject, ObservableObject {
                 regions = translated
                 status = ""
                 if firstTranslation, openQuery != nil, Defaults[.autoCopyFirstTranslatedText] {
-                    translated.map { $0.text.string }.joined(separator: "\n").copyToPasteboard()
+                    translated.map(\.copyText).joined(separator: "\n").copyToPasteboard()
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -279,54 +279,31 @@ final class ScreenshotPreview: NSObject, ObservableObject {
             status = NSLocalizedString("capture.no.services", comment: "")
             return
         }
-        let blocks = PreviewTextBlock.layout(lines, size: image.size, separator: source.requiresWordSpacing ? " " : "",
-                                             leftToRight: source.localeLanguage.characterDirection == .leftToRight)
-        guard !blocks.isEmpty else {
-            status = NSLocalizedString("preview_empty", comment: "")
-            return
-        }
         serviceIDs = ids
-        translateWith = { [image] id in
+        translateWith = { [weak self, image] id in
             guard let service = QueryServiceFactory.shared.service(withTypeId: id) else {
                 throw QueryError(type: .parameter, message: NSLocalizedString("capture.no.services", comment: ""))
             }
             try Task.checkCancellation()
             let samples = ScreenshotColorSampler(image: image)
-            let runs = blocks.map { $0.colorRuns(samples: samples, separator: source.requiresWordSpacing ? " " : "") }
-            let bases = runs.map { $0.max(by: { $0.text.count < $1.text.count })?.color ?? NSColor.black }
+            let separator = source.requiresWordSpacing ? " " : ""
+            let chinese = target == .simplifiedChinese || target == .traditionalChinese
+            let options = PreviewTextBlock.Options(separator: separator,
+                                                   leftToRight: source.localeLanguage.characterDirection == .leftToRight,
+                                                   targetChinese: chinese && source == .english)
+            let blocks = PreviewTextBlock.layout(lines, size: image.size, options: options, samples: samples)
+            guard !blocks.isEmpty else {
+                throw QueryError(type: .api, message: NSLocalizedString("preview_empty", comment: ""))
+            }
+            self?.recognizedText = PreviewTextBlock.correctedText(text, blocks: blocks)
             (service as? AppleService)?.reuseSessionForCapture = true
             service.windowType = window
             service.queryType = .translation
             service.queryModel.actionType = .ocrQuery
             service.queryModel.userSourceLanguage = source
             service.queryModel.userTargetLanguage = target
-            var answers: [String: String] = [:]
-            func translate(_ input: String) async throws -> String {
-                try Task.checkCancellation()
-                if let answer = answers[input] { return answer }
-                service.queryModel.inputText = input
-                service.resetServiceResult()
-                let result = try await service.translate(input, from: source, to: target, enablePrehandle: true)
-                if let error = result.error { throw error }
-                guard let answer = result.translatedText, !answer.isEmpty else {
-                    throw QueryError(type: .api, message: NSLocalizedString("capture.no.result", comment: ""))
-                }
-                answers[input] = answer
-                return answer
-            }
-            var output: [TranslatedRegion] = []
-            for index in blocks.indices {
-                let answer = try await translate(blocks[index].text)
-                let styled = NSMutableAttributedString(string: answer, attributes: [.foregroundColor: bases[index]])
-                for run in runs[index] where run.color != bases[index] {
-                    if let phrase = try? await translate(run.text) {
-                        TranslatedRegion.tintMatches(of: phrase, in: styled, color: run.color)
-                    }
-                }
-                try Task.checkCancellation()
-                output.append(TranslatedRegion(block: blocks[index], translation: styled, samples: samples))
-            }
-            return output
+            return try await Self.translateBlocks(blocks, using: service, samples: samples, size: image.size,
+                                                  languages: (source, target))
         }
         let first = configured.isEmpty ? services.first { service in
             service.queryModel.inputText = text
@@ -346,6 +323,69 @@ final class ScreenshotPreview: NSObject, ObservableObject {
         } else {
             status = ""
         }
+    }
+
+    private static func translateBlocks(
+        _ blocks: [PreviewTextBlock], using service: QueryService, samples: ScreenshotColorSampler?,
+        size: CGSize, languages: (source: Language, target: Language)
+    ) async throws -> [TranslatedRegion] {
+        let (source, target) = languages
+        let separator = source.requiresWordSpacing ? " " : ""
+        let apple = service.serviceType() == .apple
+        let toChinese = apple && source == .english && target == .simplifiedChinese
+        let toEnglish = apple && target == .english && (source == .simplifiedChinese || source == .traditionalChinese)
+        var answers: [String: String] = [:]
+        func translate(_ input: String) async throws -> String {
+            try Task.checkCancellation()
+            if let answer = answers[input] { return answer }
+            service.queryModel.inputText = input
+            service.resetServiceResult()
+            let result = try await service.translate(input, from: source, to: target, enablePrehandle: true)
+            if let error = result.error { throw error }
+            guard let answer = result.translatedText, !answer.isEmpty else {
+                throw QueryError(type: .api, message: NSLocalizedString("capture.no.result", comment: ""))
+            }
+            answers[input] = answer
+            return answer
+        }
+        var output: [TranslatedRegion] = []
+        var index = 0
+        while index < blocks.count {
+            try Task.checkCancellation()
+            let block = blocks[index]
+            if apple, let samples,
+               let sentence = PreviewSentence(blocks[index...]),
+               let answer = try? await translate(sentence.input),
+               let regions = sentence.resolve(answer, samples: samples, size: size) {
+                output += regions
+                index += sentence.pieces.count
+                continue
+            }
+            index += 1
+            if block.sources.first?.symbol == true { continue }
+            let label = toChinese ? block.simplifiedChineseLabel : (toEnglish ? block.compactEnglishLabel : nil)
+            let answer: String
+            if block.preserve {
+                answer = block.text
+            } else if let label {
+                answer = label
+            } else {
+                let translated = try await translate(block.text)
+                answer = target == .english && apple
+                    ? block.readableEnglish(translated) : translated
+            }
+            let runs = block.preserve ? [] : block.colorRuns(samples: samples, size: size, separator: separator)
+            let base = runs.max(by: { $0.text.count < $1.text.count })?.color ?? NSColor.black
+            let styled = NSMutableAttributedString(string: answer, attributes: [.foregroundColor: base])
+            for run in runs where label == nil && run.color != base {
+                if let phrase = try? await translate(run.text) {
+                    TranslatedRegion.tintMatches(of: phrase, in: styled, color: run.color)
+                }
+            }
+            try Task.checkCancellation()
+            output.append(TranslatedRegion(block: block, translation: styled, samples: samples))
+        }
+        return output
     }
 }
 
@@ -629,21 +669,19 @@ private struct ScreenshotPreviewImage: View {
                     Canvas { context, size in
                         let original = preview.image.size
                         context.scaleBy(x: size.width / original.width, y: size.height / original.height)
-                        for region in preview.regions {
-                            for mask in region.masks {
-                                context.fill(Path(mask.rect), with: .color(Color(nsColor: mask.color)))
-                            }
-                        }
                         context.withCGContext { cg in
                             NSGraphicsContext.saveGraphicsState()
                             defer { NSGraphicsContext.restoreGraphicsState() }
                             NSGraphicsContext.current = NSGraphicsContext(cgContext: cg, flipped: true)
                             for region in preview.regions {
-                                region.text.draw(with: region.frame, options: .usesLineFragmentOrigin)
+                                for mask in region.masks { mask.draw(in: cg) }
+                            }
+                            for region in preview.regions {
+                                region.draw(in: cg)
                             }
                         }
                     }
-                    .accessibilityLabel(preview.regions.map { $0.text.string }.joined(separator: "\n"))
+                    .accessibilityLabel(preview.regions.map(\.copyText).joined(separator: "\n"))
                 }
             }
     }

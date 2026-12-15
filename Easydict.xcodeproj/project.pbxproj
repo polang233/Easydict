@@ -400,6 +400,8 @@
 		3CE74D7478524C9E8377581A /* ScreenshotPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBA64219B784FC5AD0D7B07 /* ScreenshotPreview.swift */; };
 		5936340F10994FB89743CAC2 /* ScreenshotColorSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB54227865B146BFB62289A8 /* ScreenshotColorSampler.swift */; };
 		A52D230F4C794736BEC3A713 /* ScreenshotTextLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EF61F59E8A34121A68F7222 /* ScreenshotTextLayout.swift */; };
+		8ECBCC4154F94340811F3C58 /* ScreenshotProse.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78F057127494CCABDE62B60 /* ScreenshotProse.swift */; };
+		F2083573D8DD48ABB8E5BF71 /* ScreenshotTextAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCBE1CB5414140E68C67950B /* ScreenshotTextAnalysis.swift */; };
 		03D9D6FF2D8C186F009E0CEC /* NSScreen+Extention.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D9D6FE2D8C186F009E0CEC /* NSScreen+Extention.swift */; };
 		03DB07162F0C2CDD00D2C68C /* DetectManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03DB07152F0C2CDD00D2C68C /* DetectManager.swift */; };
 		03DC38C1292CC97900922CB2 /* QueryServiceConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F60B4F2F4C123400123456 /* QueryServiceConfiguration.swift */; };
@@ -1206,6 +1208,8 @@
 		BBBA64219B784FC5AD0D7B07 /* ScreenshotPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPreview.swift; sourceTree = "<group>"; };
 		FB54227865B146BFB62289A8 /* ScreenshotColorSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotColorSampler.swift; sourceTree = "<group>"; };
 		4EF61F59E8A34121A68F7222 /* ScreenshotTextLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTextLayout.swift; sourceTree = "<group>"; };
+		C78F057127494CCABDE62B60 /* ScreenshotProse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotProse.swift; sourceTree = "<group>"; };
+		BCBE1CB5414140E68C67950B /* ScreenshotTextAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTextAnalysis.swift; sourceTree = "<group>"; };
 		03D9D6FE2D8C186F009E0CEC /* NSScreen+Extention.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSScreen+Extention.swift"; sourceTree = "<group>"; };
 		03DB07152F0C2CDD00D2C68C /* DetectManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetectManager.swift; sourceTree = "<group>"; };
 		03DC7C5C2A3ABE28000BF7C9 /* EZConstKey.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EZConstKey.h; sourceTree = "<group>"; };
@@ -2101,6 +2105,8 @@
 				BBBA64219B784FC5AD0D7B07 /* ScreenshotPreview.swift */,
 				FB54227865B146BFB62289A8 /* ScreenshotColorSampler.swift */,
 				4EF61F59E8A34121A68F7222 /* ScreenshotTextLayout.swift */,
+				C78F057127494CCABDE62B60 /* ScreenshotProse.swift */,
+				BCBE1CB5414140E68C67950B /* ScreenshotTextAnalysis.swift */,
 				03D9D6FA2D8C0D38009E0CEC /* Screenshot+EventMonitor.swift */,
 				A6F40A102F00000100000002 /* ScreenshotKeyboardEventTap.swift */,
 				03CF2F742D87CF68006DC7E1 /* Screenshot+UserDefaults.swift */,
@@ -4806,6 +4812,8 @@
 				3CE74D7478524C9E8377581A /* ScreenshotPreview.swift in Sources */,
 				5936340F10994FB89743CAC2 /* ScreenshotColorSampler.swift in Sources */,
 				A52D230F4C794736BEC3A713 /* ScreenshotTextLayout.swift in Sources */,
+				8ECBCC4154F94340811F3C58 /* ScreenshotProse.swift in Sources */,
+				F2083573D8DD48ABB8E5BF71 /* ScreenshotTextAnalysis.swift in Sources */,
 				03FEF1632D45D5C2002D5F28 /* HostWindowManager.swift in Sources */,
 				033363A0293A05D200FED9C8 /* EZSelectLanguageButton.m in Sources */,
 				960835502B6791F200C6A931 /* ShortcutManager+Validator.swift in Sources */,
@@ -5416,7 +5424,7 @@
 				CODE_SIGN_STYLE = $CODE_SIGN_STYLE;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 73;
+				CURRENT_PROJECT_VERSION = 76;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)";
@@ -5435,7 +5443,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 2.28.2;
+				MARKETING_VERSION = 2.28.3;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.izual.Easydict-debug";
 				PRODUCT_MODULE_NAME = Easydict;
 				PRODUCT_NAME = "Easydict-debug";
@@ -5464,7 +5472,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 73;
+				CURRENT_PROJECT_VERSION = 76;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEPLOYMENT_POSTPROCESSING = YES;
@@ -5488,7 +5496,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 2.28.2;
+				MARKETING_VERSION = 2.28.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.izual.Easydict;
 				PRODUCT_MODULE_NAME = Easydict;
 				PRODUCT_NAME = "$(TARGET_NAME)";

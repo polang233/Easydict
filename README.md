@@ -20,15 +20,19 @@
 
 ## Screenshot translation in this fork
 
-[Download 2.28.2 for Apple Silicon](https://github.com/polang233/Easydict/releases/tag/2.28.2) · [Release notes](changelog/2.28.2.md)
+[Download 2.28.3 for Apple Silicon](https://github.com/polang233/Easydict/releases/tag/2.28.3) · [Release notes](changelog/2.28.3.md)
 
 This fork uses a local ad hoc signature and the same app identifier as upstream. Quit Easydict before replacing it. Get updates from this fork’s Releases page. Existing service selections carry over when upgrading.
 
 **Privacy** · Screenshot translation saves a PNG locally by default. You can disable it under **Settings → Screenshot**. Apple OCR runs on the Mac. For offline translation on macOS 15 or later, install the language pair in macOS. Other services receive the text or image you ask them to process.
 
-Capture a screen region to see its translation over the original text. The overlay follows the original layout and preserves text colors where it can match the translated words. You can compare translations, copy the original image, or save each capture as a PNG.
+Capture a screen region to translate text in place. The overlay keeps button labels separate from nearby icons and badges, matches the original text size and color where possible, and uses available space to wrap longer translations.
 
-In **Settings → Screenshot**, choose how to translate and extract text:
+**Mixed text and code** · With Apple OCR and Apple Translation, the overlay can translate a sentence containing a path, filename or keyboard shortcut as a whole. Inline items may move with the translated sentence. Code blocks and numeric cells usually stay in place. Toggle **Translate** to compare the result with the original, especially before using copied code or commands.
+
+If **Retry OCR** appears in the overlay, the first pass used fast recognition. If you see incorrect characters or an unexpected source language, click it to try Apple OCR again on the same image.
+
+In **Settings → Screenshot**, choose how to translate and extract text.
 
 - **Show after capture** defaults to the overlay only. Use the window button to query the recognized text without repeating OCR. You can also show the query window alone or both views. Turn off automatic in-place translation to translate only when you click Translate.
 - **Overlay translation** defaults to Apple. Install the offline languages on supported systems. Choose another service here or switch temporarily in the overlay. For local translation, enable **LM Studio** in **Settings → Services**, fetch the model list from your running LM Studio server, and select a model.
